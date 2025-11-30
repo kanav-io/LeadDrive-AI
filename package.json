@@ -1,0 +1,14 @@
+{
+  "name": "LeadDrive AI",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server",
+    "shared"
+  ],
+  "scripts": {
+    "bootstrap": "npm install --workspaces",
+    "dev:client": "cd client && npm run dev",
+    "dev:server": "cd server && npm run dev"
+  }
+}
