@@ -1,0 +1,90 @@
+import { FastifyPluginAsync } from 'fastify';
+import { LeadCreateSchema, LeadUpdateSchema } from '../schemas';
+import { sql } from 'drizzle-orm';
+
+function getDb(server: any) {
+  return server?.db ?? null;
+}
+
+const leadsRoutes: FastifyPluginAsync = async (server) => {
+  const db = getDb(server);
+  if (!db) {
+    server.log.error('DB instance not found on server');
+    throw new Error('DB client not initialized');
+  }
+
+  // create lead
+  server.post(
+    '/',
+    { preHandler: (server as any).authenticate },
+    async (req: any, reply) => {
+      const parsed = LeadCreateSchema.safeParse(req.body);
+      if (!parsed.success) return reply.status(400).send({ error: parsed.error.errors });
+
+      const { name, email, phone, metadata } = parsed.data;
+      const clientId = req.user?.userId ?? null;
+      if (!clientId) return reply.status(401).send({ error: 'Unauthorized' });
+
+      const inserted = await db.execute(sql`
+        INSERT INTO leads (client_id, name, email, phone, metadata)
+        VALUES (${clientId}, ${name ?? null}, ${email ?? null}, ${phone ?? null}, ${metadata ?? null})
+        RETURNING *;
+      `);
+      return reply.status(201).send(inserted?.[0] ?? null);
+    }
+  );
+
+  // list leads
+  server.get('/', { preHandler: (server as any).authenticate }, async (req: any, reply) => {
+    const clientId = req.user?.userId;
+    if (!clientId) return reply.status(401).send({ error: 'Unauthorized' });
+
+    const rows = await db.execute(sql`SELECT * FROM leads WHERE client_id = ${clientId} ORDER BY created_at DESC LIMIT 500;`);
+    return reply.send(rows);
+  });
+
+  // get lead
+  server.get('/:id', { preHandler: (server as any).authenticate }, async (req: any, reply) => {
+    const id = Number(req.params.id);
+    const clientId = req.user?.userId;
+    const rows = await db.execute(sql`SELECT * FROM leads WHERE id = ${id} AND client_id = ${clientId} LIMIT 1;`);
+    if (!rows || !rows.length) return reply.status(404).send({ error: 'Not found' });
+    return reply.send(rows[0]);
+  });
+
+  // update lead (partial)
+  server.put('/:id', { preHandler: (server as any).authenticate }, async (req: any, reply) => {
+    const id = Number(req.params.id);
+    const clientId = req.user?.userId;
+    const parsed = LeadUpdateSchema.safeParse(req.body);
+    if (!parsed.success) return reply.status(400).send({ error: parsed.error.errors });
+    const updates = parsed.data;
+
+    const allowedKeys = ['status','name','email','phone','metadata'];
+    const keys = Object.keys(updates).filter(k => allowedKeys.includes(k));
+    if (!keys.length) {
+      const rows = await db.execute(sql`SELECT * FROM leads WHERE id = ${id} AND client_id = ${clientId} LIMIT 1;`);
+      return reply.send(rows[0] ?? null);
+    }
+
+    // Execute per-field updates (safe, parameterized)
+    for (const k of keys) {
+      const val = (updates as any)[k];
+      // use sql template to safely interpolate both column identifier and value
+      await db.execute(sql`UPDATE leads SET ${sql.raw(k)} = ${val} WHERE id = ${id} AND client_id = ${clientId};`);
+    }
+
+    const rows = await db.execute(sql`SELECT * FROM leads WHERE id = ${id} AND client_id = ${clientId} LIMIT 1;`);
+    return reply.send(rows[0] ?? null);
+  });
+
+  // delete lead
+  server.delete('/:id', { preHandler: (server as any).authenticate }, async (req: any, reply) => {
+    const id = Number(req.params.id);
+    const clientId = req.user?.userId;
+    await db.execute(sql`DELETE FROM leads WHERE id = ${id} AND client_id = ${clientId};`);
+    return reply.send({ success: true });
+  });
+};
+
+export default leadsRoutes;

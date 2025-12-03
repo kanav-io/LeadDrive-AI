@@ -1,5 +1,5 @@
 {
-  "name": "LeadDrive AI",
+  "name": "leaddrive_ai",
   "private": true,
   "workspaces": [
     "client",
