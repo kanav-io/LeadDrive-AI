@@ -1,3 +1,4 @@
+// src/index.ts
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import fastifyJwt from '@fastify/jwt';
@@ -6,6 +7,7 @@ import { createDb } from './db';
 import authRoutes from './routes/auth';
 import leadsRoutes from './routes/leads';
 import agentRoutes from './routes/agent';
+import kbPlugin from './routes/knowledgebase';
 
 dotenv.config();
 
@@ -18,47 +20,74 @@ if (!JWT_SECRET) {
 
 const server = Fastify({ logger: true });
 
-// register plugins that do not depend on DB
-server.register(cors, { origin: true });
-server.register(fastifyJwt, { secret: JWT_SECRET });
+async function bootstrap() {
+  // register plugins that do not depend on DB
+  await server.register(cors, { origin: true });
 
-// simple authenticate decorator using fastify-jwt
-server.decorate('authenticate', async function (request: any, reply: any) {
-  try {
-    await request.jwtVerify();
-  } catch (err) {
-    reply.send(err);
-  }
-});
+  // JWT registration - assert non-null for TypeScript
+  await server.register(fastifyJwt as any, { secret: JWT_SECRET! });
 
-// Start server only after DB is initialized and routes registered
-async function start() {
+  // decorate authenticate (fastify-jwt)
+  server.decorate('authenticate', async function (request: any, reply: any) {
+    try {
+      await request.jwtVerify();
+      return;
+    } catch (err: any) {
+      const devDetail = process.env.NODE_ENV !== 'production' ? { detail: err?.message ?? err } : {};
+      reply.code(401).send({ error: 'Unauthorized', ...devDetail });
+      return;
+    }
+  });
+
+  // Initialize DB and attach to server
   try {
     const db = await createDb();
-    // Attach both drizzle db and raw client for convenience
     (server as any).db = db;
     try {
-      // if underlying postgres-js client is exposed on the drizzle instance
       (server as any).dbClient = (db as any).client ?? null;
-    } catch (_) {
+    } catch {
       (server as any).dbClient = null;
     }
 
     server.log.info('DB initialized and attached to server');
-
-    // Register routes that require DB
-    server.register(authRoutes, { prefix: '/api/auth' });
-    server.register(leadsRoutes, { prefix: '/api/leads' });
-    server.register(agentRoutes, { prefix: '/api/agent' });
-
-    server.get('/health', async () => ({ status: 'ok', now: new Date().toISOString() }));
-
-    await server.listen({ port: PORT, host: '0.0.0.0' });
-    server.log.info(`Server listening on ${PORT}`);
-  } catch (err) {
-    console.error('Failed to start server:', err);
+  } catch (err: unknown) {
+    // log error object together with message (fits pino/following overload)
+    server.log.error({ err }, 'Failed to initialize DB');
     process.exit(1);
   }
+
+  // Register routes
+  await server.register(authRoutes, { prefix: '/api/auth' });
+
+  // Client-scoped resources
+  await server.register(kbPlugin, { prefix: '/api/client/knowledgebase' });
+  await server.register(leadsRoutes, { prefix: '/api/client/leads' });
+  await server.register(agentRoutes, { prefix: '/api/client/agent' });
+
+  server.get('/health', async () => ({ status: 'ok', now: new Date().toISOString() }));
+
+  // start listening
+  try {
+    await server.listen({ port: PORT, host: '0.0.0.0' });
+    server.log.info(`Server listening on ${PORT}`);
+  } catch (err: unknown) {
+    server.log.error({ err }, 'Failed to start server');
+    process.exit(1);
+  }
+
+  // graceful shutdown
+  const shutdown = async (signal: string) => {
+    try {
+      server.log.info(`Received ${signal} — shutting down gracefully...`);
+      await server.close();
+      process.exit(0);
+    } catch (e) {
+      server.log.error({ e }, 'Error during shutdown');
+      process.exit(1);
+    }
+  };
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-start();
+bootstrap();

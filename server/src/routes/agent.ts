@@ -1,3 +1,4 @@
+// src/routes/agent.ts
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { sql } from 'drizzle-orm';
@@ -19,14 +20,14 @@ const agentRoutes: FastifyPluginAsync = async (server) => {
     throw new Error('DB client not initialized');
   }
 
-  server.post('/message', { preHandler: (server as any).authenticate }, async (req: any, reply) => {
+  server.post('/message', { preHandler: (server as any).authenticate }, async (req: any, reply: any) => {
     const parsed = SendMessageSchema.safeParse(req.body);
-    if (!parsed.success) return reply.status(400).send({ error: parsed.error.errors });
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.errors });
 
     const { leadId, message, mode } = parsed.data;
     const clientId = req.user?.userId;
     const leadRows = await db.execute(sql`SELECT * FROM leads WHERE id = ${leadId} AND client_id = ${clientId} LIMIT 1;`);
-    if (!leadRows || !leadRows.length) return reply.status(404).send({ error: 'Lead not found' });
+    if (!leadRows || !leadRows.length) return reply.code(404).send({ error: 'Lead not found' });
 
     // store incoming client message
     await db.execute(sql`INSERT INTO conversations (lead_id, role, content) VALUES (${leadId}, 'client', ${message});`);
@@ -35,13 +36,14 @@ const agentRoutes: FastifyPluginAsync = async (server) => {
     const history = await db.execute(sql`SELECT role, content, created_at FROM conversations WHERE lead_id = ${leadId} ORDER BY created_at ASC;`);
 
     const openaiKey = process.env.OPENAI_API_KEY;
-    let agentReply = `Auto-reply: got your message "${message.slice(0, 80)}" — (no LLM key configured).`;
+    let agentReply = `Auto-reply: got your message "${String(message).slice(0, 80)}" — (no LLM key configured).`;
 
     if (openaiKey) {
       try {
-        agentReply = await callOpenAIForReply(openaiKey, history, message);
-      } catch (err) {
-        server.log.error('OpenAI call failed:', err);
+        agentReply = await callOpenAIForReply(openaiKey, history as any as MessageRow[], message);
+      } catch (err: unknown) {
+        // structured logging: include the error object and message
+        server.log.error({ err }, 'OpenAI call failed');
         agentReply = `Auto-reply (fallback) — sorry, the LLM call failed.`;
       }
     }
@@ -89,7 +91,7 @@ async function callOpenAIForReply(apiKey: string, history: MessageRow[], latestM
     const text = await res.text();
     throw new Error(`OpenAI error ${res.status}: ${text}`);
   }
-  const j = await res.json();
-  const reply = j.choices?.[0]?.message?.content ?? 'Sorry, no reply generated.';
-  return reply.trim();
+  const j: any = await res.json(); // cast to any to safely access nested props
+  const assistantReply = j?.choices?.[0]?.message?.content ?? 'Sorry, no reply generated.';
+  return String(assistantReply).trim();
 }

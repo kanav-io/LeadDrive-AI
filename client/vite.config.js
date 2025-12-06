@@ -14,7 +14,7 @@ export default defineConfig({
     proxy: {
       // The Bridge: Any request starting with /api goes to the backend
       '/api': {
-        target: 'http://localhost:5000', // CHANGE THIS to your backend port
+        target: 'http://localhost:4000', // CHANGE THIS to your backend port
         changeOrigin: true,
         secure: false,
       },
