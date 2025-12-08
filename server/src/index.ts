@@ -1,19 +1,20 @@
-// src/index.ts
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import fastifyJwt from '@fastify/jwt';
 import dotenv from 'dotenv';
 import { createDb } from './db';
+
 import authRoutes from './routes/auth';
 import leadsRoutes from './routes/leads';
-import agentRoutes from './routes/agent';
-import kbPlugin from './routes/knowledgebase';
+import kbRoutes from './routes/knowledgebase';
+import settingsRoutes from './routes/settings';
 
 dotenv.config();
 
 const PORT = Number(process.env.PORT ?? 4000);
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) {
+const jwtSecret = process.env.JWT_SECRET;
+
+if (!jwtSecret) {
   console.error('JWT_SECRET missing in environment. Copy .env.example to .env and set JWT_SECRET');
   process.exit(1);
 }
@@ -24,8 +25,8 @@ async function bootstrap() {
   // register plugins that do not depend on DB
   await server.register(cors, { origin: true });
 
-  // JWT registration - assert non-null for TypeScript
-  await server.register(fastifyJwt as any, { secret: JWT_SECRET! });
+  // JWT registration
+  await server.register(fastifyJwt as any, { secret: jwtSecret! });
 
   // decorate authenticate (fastify-jwt)
   server.decorate('authenticate', async function (request: any, reply: any) {
@@ -39,7 +40,7 @@ async function bootstrap() {
     }
   });
 
-  // Initialize DB and attach to server
+  // Initialize DB
   try {
     const db = await createDb();
     (server as any).db = db;
@@ -48,10 +49,8 @@ async function bootstrap() {
     } catch {
       (server as any).dbClient = null;
     }
-
     server.log.info('DB initialized and attached to server');
   } catch (err: unknown) {
-    // log error object together with message (fits pino/following overload)
     server.log.error({ err }, 'Failed to initialize DB');
     process.exit(1);
   }
@@ -60,9 +59,11 @@ async function bootstrap() {
   await server.register(authRoutes, { prefix: '/api/auth' });
 
   // Client-scoped resources
-  await server.register(kbPlugin, { prefix: '/api/client/knowledgebase' });
+  await server.register(kbRoutes, { prefix: '/api/client/knowledgebase' });
+  await server.register(settingsRoutes, { prefix: '/api/client/settings' });
+  
+  // LEADS ROUTE (Updated)
   await server.register(leadsRoutes, { prefix: '/api/client/leads' });
-  await server.register(agentRoutes, { prefix: '/api/client/agent' });
 
   server.get('/health', async () => ({ status: 'ok', now: new Date().toISOString() }));
 
@@ -91,3 +92,40 @@ async function bootstrap() {
 }
 
 bootstrap();
+
+/* ========================================================================================
+  📚 API SUMMARY (Current Endpoints)
+  ========================================================================================
+
+  🔐 AUTHENTICATION (/api/auth)
+  ----------------------------------------------------------------------------------------
+  POST /api/auth/register      -> Create new client account
+  POST /api/auth/login         -> Authenticate & receive JWT token
+  
+  ⚙️ CLIENT SETTINGS (/api/client/settings) - [Protected]
+  ----------------------------------------------------------------------------------------
+  GET  /api/client/settings    -> Fetch Agent Config, Integrations, Profile
+  PUT  /api/client/settings    -> Update Agent Config, Integrations, Profile
+
+  👥 LEADS & CRM (/api/client/leads) - [Protected]
+  ----------------------------------------------------------------------------------------
+  GET  /api/client/leads              -> List all leads (with platform & last message time)
+  POST /api/client/leads              -> Add a single lead manually (Name, Phone, Email, Platform)
+  POST /api/client/leads/bulk         -> Import multiple leads via JSON array
+  
+  💬 MESSAGING (/api/client/leads) - [Protected]
+  ----------------------------------------------------------------------------------------
+  GET  /api/client/leads/:id/messages -> Get full chat history for a specific lead
+  POST /api/client/leads/:id/messages -> Send a message (Agent -> Lead)
+                                         (Uses Lead's assigned platform automatically)
+
+  🧠 KNOWLEDGE BASE (/api/client/knowledgebase) - [Protected]
+  ----------------------------------------------------------------------------------------
+  GET  /api/client/knowledgebase      -> Fetch Company & Product details (AI Knowledge)
+  PUT  /api/client/knowledgebase      -> Update Company & Product details (Full Replace)
+
+  ❤️ SYSTEM
+  ----------------------------------------------------------------------------------------
+  GET  /health                 -> Check server status
+  ========================================================================================
+*/

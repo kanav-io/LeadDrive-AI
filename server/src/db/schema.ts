@@ -5,7 +5,8 @@ import {
   timestamp,
   jsonb,
   integer,
-  unique
+  unique,
+  varchar
 } from 'drizzle-orm/pg-core';
 
 import type { InferSelectModel, InferInsertModel } from 'drizzle-orm';
@@ -22,7 +23,9 @@ export const clients = pgTable('clients', {
   createdAt: timestamp('created_at').defaultNow(),
   productDetails: jsonb('product_details').$type<Record<string, unknown> | null>(),
   companyDetails: jsonb('company_details').$type<Record<string, unknown> | null>(),
-  settings: jsonb('settings').$type<Record<string, unknown> | null>()
+  agentConfig: jsonb('agent_config').$type<Record<string, unknown> | null>(), 
+  profile: jsonb('profile').$type<Record<string, unknown> | null>(),
+  integrations: jsonb('integrations').$type<Record<string, unknown> | null>()
 }, (table) => {
   return {
     uniqueEmailName: unique('uniq_client_email_name').on(table.email, table.name),
@@ -37,9 +40,14 @@ export const leads = pgTable('leads', {
   id: serial('id').primaryKey(),
   clientId: integer('client_id').notNull().references(() => clients.id),
   leadSerial: integer('lead_serial').notNull(),
-  leadName: text('lead_name'),
-  leadContact: jsonb('lead_contact').$type<Record<string, unknown> | null>(),
-  status: text('status').default('new'),
+  leadName: text('lead_name').notNull(),
+  leadContact: jsonb('lead_contact').$type<{
+    email?: string;
+    phone?: string;
+    [key: string]: any;
+  } | null>(),
+  platform: varchar('platform', { length: 20 }).default('whatsapp').notNull(),
+  status: text('status').default('New'),
   createdAt: timestamp('created_at').defaultNow()
 }, (table) => {
   return {
@@ -55,9 +63,9 @@ export const messages = pgTable('messages', {
   id: serial('id').primaryKey(),
   leadId: integer('lead_id').notNull().references(() => leads.id),
   seq: integer('seq').notNull(),
-  role: text('role').notNull(), // 'agent' | 'lead' | 'system'
+  role: text('role').notNull(), // 'agent' | 'lead'
   content: text('content'),
-  metadata: jsonb('metadata').$type<Record<string, unknown> | null>(),
+  platform: varchar('platform', { length: 20 }).default('whatsapp').notNull(),
   createdAt: timestamp('created_at').defaultNow()
 }, (table) => {
   return {
@@ -65,11 +73,7 @@ export const messages = pgTable('messages', {
   };
 });
 
-/* TYPE HELPERS 
-   - InferSelectModel: The type returned when querying the DB (includes all fields).
-   - InferInsertModel: The type used when inserting (optional fields like ID/defaults are marked optional).
-*/
-
+/* TYPE HELPERS */
 export type Client = InferSelectModel<typeof clients>;
 export type NewClient = InferInsertModel<typeof clients>;
 

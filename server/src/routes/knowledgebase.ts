@@ -1,4 +1,3 @@
-// src/routes/knowledgebase.ts
 import { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
@@ -13,7 +12,7 @@ export type CompanyDetailsDto = z.infer<typeof CompanyDetailsSchema>;
 export type ProductDetailsDto = z.infer<typeof ProductDetailsSchema>;
 export type KnowledgebaseDto = z.infer<typeof KnowledgebasePayload>;
 
-const kbPlugin: FastifyPluginAsync = async (server) => {
+const kbRoutes: FastifyPluginAsync = async (server) => {
   // require authentication for all KB routes
   server.addHook('preHandler', server.authenticate);
 
@@ -113,4 +112,4 @@ const kbPlugin: FastifyPluginAsync = async (server) => {
   });
 };
 
-export default kbPlugin;
+export default kbRoutes;

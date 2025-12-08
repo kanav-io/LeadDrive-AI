@@ -65,7 +65,6 @@ const authRoutes: FastifyPluginAsync = async (server) => {
     }
 
     const { email, password, name } = parsed.data;
-    console.log(parsed.data, " , login")
     const rows = await db
       .select()
       .from(clients)

@@ -14,11 +14,12 @@ let sqlClient: ReturnType<typeof postgres> | null = null;
 export async function createDb(): Promise<DrizzleDb> {
   if (dbInstance) return dbInstance;
 
-  const DATABASE_URL = process.env.DATABASE_URL;
-  if (!DATABASE_URL) throw new Error('DATABASE_URL not set in environment');
+  // Environment variables are typically kept in UPPER_SNAKE_CASE
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error('DATABASE_URL not set in environment');
 
   // create postgres-js client
-  const sql = postgres(DATABASE_URL, { ssl: false });
+  const sql = postgres(databaseUrl, { ssl: false });
   sqlClient = sql;
 
   // create drizzle instance
@@ -60,6 +61,7 @@ export async function closeDb() {
 /* --------- Internal: ensure tables exist (simple bootstrap) --------- */
 async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
   // 1. clients table
+
   await sql`
     CREATE TABLE IF NOT EXISTS clients (
       id SERIAL PRIMARY KEY,
@@ -69,38 +71,38 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       product_details JSONB,
       company_details JSONB,
-      settings JSONB,
+      agent_config JSONB,
+      profile JSONB,
+      integrations JSONB,
       CONSTRAINT uniq_client_email_name UNIQUE (email, name)
     );
   `;
 
-  // 2. leads table (UPDATED)
-  // We added 'NOT NULL' to lead_serial and a UNIQUE constraint.
+
+  // 2. leads table
   await sql`
     CREATE TABLE IF NOT EXISTS leads (
       id SERIAL PRIMARY KEY,
-      client_id INTEGER NOT NULL,
+      client_id INTEGER NOT NULL REFERENCES clients(id),
       lead_serial INTEGER NOT NULL,
-      lead_name TEXT,
+      lead_name TEXT NOT NULL,
       lead_contact JSONB,
+      platform VARCHAR(20) NOT NULL DEFAULT 'whatsapp',
       status TEXT DEFAULT 'new',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      -- This line creates your custom logic: 
-      -- The combination of client_id + lead_serial must be unique.
       UNIQUE (client_id, lead_serial) 
     );
   `;
 
   // 3. messages table
-  // Note: We still link to leads(id) because it's cleaner for foreign keys.
   await sql`
     CREATE TABLE IF NOT EXISTS messages (
       id SERIAL PRIMARY KEY,
-      lead_id INTEGER NOT NULL,
+      lead_id INTEGER NOT NULL REFERENCES leads(id),
       seq INTEGER NOT NULL,
       role TEXT NOT NULL,
+      platform VARCHAR(20) NOT NULL,
       content TEXT,
-      metadata JSONB,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       UNIQUE (lead_id, seq)
     );
@@ -135,7 +137,6 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
 
   // 5. Indexes
   await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_id ON leads(client_id);`;
-  // This index helps look up the max serial for a client quickly
   await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_serial ON leads(client_id, lead_serial DESC);`; 
   await sql`CREATE INDEX IF NOT EXISTS idx_messages_lead_seq ON messages(lead_id, seq DESC);`;
 }

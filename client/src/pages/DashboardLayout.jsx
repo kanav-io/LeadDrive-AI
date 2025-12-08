@@ -1,14 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-  BarChart3, 
-  Database, 
-  BookOpen, 
-  Settings, 
-  Bot, 
-  LogOut 
+  BarChart3, Database, BookOpen, Settings, Bot, LogOut, 
+  X, Mail, Phone, MapPin, Globe, Building2, User, AlertCircle
 } from 'lucide-react';
 
-// Import components from the Dashboard FOLDER
 import OverviewPage from './Dashboard/Overview';
 import LeadDataPage from './Dashboard/LeadData';
 import KnowledgeBasePage from './Dashboard/KnowledgeBase';
@@ -16,13 +11,76 @@ import SettingsPage from './Dashboard/Settings';
 
 const DashboardLayout = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState('overview');
+  const [showProfile, setShowProfile] = useState(false);
+  const [profileData, setProfileData] = useState(null);
+  
+  // --- CONFIG ALERTS ---
+  const [needsConfig, setNeedsConfig] = useState(false);   // Agent Settings missing?
+  const [needsKbConfig, setNeedsKbConfig] = useState(false); // Knowledge Base missing?
 
+  // --- 1. FETCH ALL REQUIRED DATA ---
+  useEffect(() => {
+    const fetchAllStatus = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+        const headers = { 'Authorization': `Bearer ${token}` };
+
+        // We run both checks in parallel for speed
+        const [settingsRes, kbRes] = await Promise.all([
+          fetch('/api/client/settings', { headers }),
+          fetch('/api/client/knowledgebase', { headers })
+        ]);
+
+        // A. Check Settings (Profile & Agent Config)
+        if (settingsRes.ok) {
+          const data = await settingsRes.json();
+          setProfileData(data.profile);
+          
+          // Alert if Agent Config is empty
+          const configEmpty = !data.agentConfig || Object.keys(data.agentConfig).length === 0;
+          setNeedsConfig(configEmpty);
+        }
+
+        // B. Check Knowledge Base
+        if (kbRes.ok) {
+          const kbData = await kbRes.json();
+          // Alert if Company OR Product details are empty
+          const companyEmpty = !kbData.companyDetails || Object.keys(kbData.companyDetails).length === 0;
+          const productEmpty = !kbData.productDetails || Object.keys(kbData.productDetails).length === 0;
+          
+          setNeedsKbConfig(companyEmpty || productEmpty);
+        }
+
+      } catch (error) {
+        console.error("Failed to load dashboard status", error);
+      }
+    };
+    fetchAllStatus();
+  }, []); // Runs once on mount
+
+  // --- 2. SIDEBAR ITEMS ---
   const sidebarItems = [
     { id: 'overview', icon: BarChart3, label: 'Overview' },
     { id: 'leads', icon: Database, label: 'Lead Data' },
-    { id: 'knowledge', icon: BookOpen, label: 'Knowledge Base' },
-    { id: 'settings', icon: Settings, label: 'Settings' },
+    { 
+      id: 'knowledge', 
+      icon: BookOpen, 
+      label: 'Knowledge Base',
+      alert: needsKbConfig // <--- Alert for KB
+    },
+    { 
+      id: 'settings', 
+      icon: Settings, 
+      label: 'Settings',
+      alert: needsConfig // <--- Alert for Agent Config
+    },
   ];
+
+  const getInitials = (name) => {
+    if (!name) return 'ME';
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+  };
 
   const renderContent = () => {
     switch (activeTab) {
@@ -34,16 +92,73 @@ const DashboardLayout = ({ onLogout }) => {
     }
   };
 
+  const InfoRow = ({ icon: Icon, label, value }) => {
+    if (!value) return null;
+    return (
+      <div className="group flex items-center gap-4 p-3 rounded-xl bg-zinc-900/50 border border-zinc-800 hover:border-indigo-500/50 transition-colors duration-300">
+        <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center shrink-0 border border-zinc-800 group-hover:border-indigo-500/30 group-hover:text-indigo-400 text-zinc-400 transition-all">
+          <Icon className="w-5 h-5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold mb-0.5">{label}</p>
+          <p className="text-sm text-zinc-100 font-medium truncate">{value}</p>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="flex min-h-screen bg-black text-gray-100 font-sans selection:bg-indigo-500/30">
-      {/* Sidebar - 'hidden' class removed to ensure visibility */}
+    <div className="flex min-h-screen bg-black text-gray-100 font-sans selection:bg-indigo-500/30 relative">
+      
+      {/* --- PROFILE MODAL --- */}
+      {showProfile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md transition-opacity" onClick={() => setShowProfile(false)} />
+          <div className="relative w-full max-w-sm p-[1px] rounded-3xl bg-gradient-to-b from-indigo-500 via-purple-600 to-zinc-800 shadow-2xl animate-in zoom-in-95 duration-300">
+            <div className="bg-black rounded-[23px] h-full w-full relative overflow-hidden flex flex-col">
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-indigo-600/20 blur-[80px] rounded-full pointer-events-none" />
+              <button onClick={() => setShowProfile(false)} className="absolute top-4 right-4 z-20 p-2 bg-black/40 hover:bg-white/10 rounded-full text-zinc-400 hover:text-white transition-colors"><X className="w-5 h-5" /></button>
+
+              <div className="p-8 pb-6 flex flex-col items-center relative z-10">
+                <div className="relative mb-6">
+                  <div className="absolute -inset-1 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full blur opacity-70"></div>
+                  <div className="w-24 h-24 rounded-full bg-zinc-950 relative flex items-center justify-center border border-zinc-800 text-3xl font-black text-white z-10">
+                     {getInitials(profileData?.fullName)}
+                  </div>
+                </div>
+
+                <div className="text-center space-y-2 mb-8 w-full">
+                  <h2 className="text-2xl font-bold text-white tracking-tight">{profileData?.fullName || "Agent User"}</h2>
+                  {profileData?.jobTitle && <div className="inline-block px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-indigo-300 tracking-wide">{profileData.jobTitle}</div>}
+                </div>
+
+                <div className="w-full space-y-3">
+                  <InfoRow icon={Mail} label="Email" value={profileData?.email} />
+                  <InfoRow icon={Phone} label="Phone" value={profileData?.phoneNumber} />
+                  <InfoRow icon={Building2} label="Company" value={profileData?.companyName} />
+                  <InfoRow icon={MapPin} label="Location" value={profileData?.location} />
+                  <InfoRow icon={Globe} label="Website" value={profileData?.website} />
+                </div>
+              </div>
+
+              <div className="p-4 bg-zinc-900/30 border-t border-white/5 mt-auto">
+                <button onClick={onLogout} className="w-full py-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 font-semibold text-sm transition-all flex items-center justify-center gap-2 group">
+                   <LogOut className="w-4 h-4 group-hover:-translate-x-1 transition-transform"/> Sign Out
+                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- SIDEBAR --- */}
       <aside className="w-64 border-r border-white/10 bg-gray-950 flex flex-col fixed h-full top-0 left-0 z-10">
         <div className="h-20 flex items-center px-6 border-b border-white/5">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded bg-indigo-600 flex items-center justify-center">
-              <Bot className="text-white w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-900/20">
+              <Bot className="text-white w-5 h-5" />
             </div>
-            <span className="text-lg font-bold tracking-tight">AgentX</span>
+            <span className="text-lg font-bold tracking-tight text-white">AgentX</span>
           </div>
         </div>
         
@@ -52,41 +167,58 @@ const DashboardLayout = ({ onLogout }) => {
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === item.id 
-                  ? 'bg-indigo-600/10 text-indigo-400' 
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group relative
+                ${activeTab === item.id 
+                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/20' 
                   : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}
             >
-              <item.icon className="w-5 h-5" />
-              {item.label}
+              <div className="flex items-center gap-3">
+                <item.icon className="w-5 h-5" />
+                {item.label}
+              </div>
+
+              {/* --- WARNING INDICATOR --- */}
+              {item.alert && (
+                <div className="relative group/tooltip">
+                   <AlertCircle className="w-4 h-4 text-amber-500 animate-pulse" />
+                   {/* Tooltip */}
+                   <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 w-48 bg-gray-900 text-xs text-white p-2 rounded border border-gray-700 opacity-0 group-hover/tooltip:opacity-100 pointer-events-none transition-opacity z-50 shadow-xl">
+                      Action required! Data missing.
+                   </div>
+                </div>
+              )}
             </button>
           ))}
         </div>
 
         <div className="p-4 border-t border-white/5">
-          <button 
-            onClick={onLogout}
-            className="w-full flex items-center gap-2 text-sm text-gray-500 hover:text-white px-2 py-2 transition-colors"
-          >
-            <LogOut className="w-4 h-4" /> Log Out
+          <button onClick={onLogout} className="w-full flex items-center gap-2 text-sm text-gray-500 hover:text-red-400 px-2 py-2 transition-colors hover:bg-red-900/10 rounded-lg">
+            <LogOut className="w-4 h-4" /> Sign Out
           </button>
         </div>
       </aside>
 
-      {/* Main Content Wrapper */}
+      {/* --- MAIN CONTENT --- */}
       <div className="flex-1 md:ml-64 bg-black min-h-screen flex flex-col">
-        {/* Header */}
         <header className="h-20 border-b border-white/5 flex items-center justify-between px-6 md:px-10 bg-black/50 backdrop-blur sticky top-0 z-40">
-          <h2 className="text-xl font-semibold text-white capitalize">{sidebarItems.find(i => i.id === activeTab)?.label}</h2>
-          <div className="flex items-center gap-4">
-            <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-sm font-medium text-white border border-gray-700">
-              JD
+          <h2 className="text-xl font-semibold text-white capitalize tracking-tight">
+            {sidebarItems.find(i => i.id === activeTab)?.label}
+          </h2>
+          
+          <button 
+            onClick={() => setShowProfile(true)}
+            className="group flex items-center gap-3 p-1 pr-4 rounded-full bg-zinc-900 border border-zinc-800 hover:border-indigo-500/50 transition-all cursor-pointer"
+          >
+            <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-sm font-bold text-white shadow-md group-hover:shadow-indigo-500/20 transition-all">
+              {getInitials(profileData?.fullName)}
             </div>
-          </div>
+            <span className="text-sm font-medium text-zinc-300 group-hover:text-white hidden md:block">
+              {profileData?.fullName?.split(' ')[0] || "Profile"}
+            </span>
+          </button>
         </header>
 
-        {/* Dynamic Page Content */}
         <main className="flex-1 p-6 md:p-10">
           {renderContent()}
         </main>

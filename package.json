@@ -10,5 +10,12 @@
     "bootstrap": "npm install --workspaces",
     "dev:client": "cd client && npm run dev",
     "dev:server": "cd server && npm run dev"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.0",
+    "postgres": "^3.4.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.8"
   }
 }
