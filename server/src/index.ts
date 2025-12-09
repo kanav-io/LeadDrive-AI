@@ -4,10 +4,12 @@ import fastifyJwt from '@fastify/jwt';
 import dotenv from 'dotenv';
 import { createDb } from './db';
 
+// Route Imports
 import authRoutes from './routes/auth';
 import leadsRoutes from './routes/leads';
 import kbRoutes from './routes/knowledgebase';
 import settingsRoutes from './routes/settings';
+import overviewRoutes from './routes/overview';
 
 dotenv.config();
 
@@ -59,10 +61,9 @@ async function bootstrap() {
   await server.register(authRoutes, { prefix: '/api/auth' });
 
   // Client-scoped resources
+  await server.register(overviewRoutes, { prefix: '/api/client/overview' });
   await server.register(kbRoutes, { prefix: '/api/client/knowledgebase' });
   await server.register(settingsRoutes, { prefix: '/api/client/settings' });
-  
-  // LEADS ROUTE (Updated)
   await server.register(leadsRoutes, { prefix: '/api/client/leads' });
 
   server.get('/health', async () => ({ status: 'ok', now: new Date().toISOString() }));
@@ -102,6 +103,10 @@ bootstrap();
   POST /api/auth/register      -> Create new client account
   POST /api/auth/login         -> Authenticate & receive JWT token
   
+  📊 OVERVIEW & ANALYTICS (/api/client/overview) - [Protected]
+  ----------------------------------------------------------------------------------------
+  GET /api/client/overview     -> Fetch dashboard metrics (Total Leads, Messages, Activity)
+
   ⚙️ CLIENT SETTINGS (/api/client/settings) - [Protected]
   ----------------------------------------------------------------------------------------
   GET  /api/client/settings    -> Fetch Agent Config, Integrations, Profile
