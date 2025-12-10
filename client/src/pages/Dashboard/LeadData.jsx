@@ -265,7 +265,7 @@ const LeadFormModal = ({ initialData, onClose, onSuccess }) => {
       const url = isEditMode ? `/api/client/leads/${initialData.id}` : '/api/client/leads';
       const method = isEditMode ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
+      const res = await apiFetch(url, {
         method: method,
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(formData)
@@ -397,7 +397,7 @@ const LeadDetailModal = ({ lead, onClose }) => {
   const fetchMessages = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/client/leads/${lead.id}/messages`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await apiFetch(`/api/client/leads/${lead.id}/messages`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (res.ok) { const data = await res.json(); setHistory(data); }
     } catch (error) { console.error("Failed to load chat", error); } finally { setLoading(false); }
   };
@@ -411,7 +411,7 @@ const LeadDetailModal = ({ lead, onClose }) => {
     setSending(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/client/leads/${lead.id}/messages`, {
+      const res = await apiFetch(`/api/client/leads/${lead.id}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ text: newMessage })
@@ -479,7 +479,7 @@ const LeadDataPage = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/client/leads', { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await apiFetch('/api/client/leads', { headers: { 'Authorization': `Bearer ${token}` } });
       if (res.ok) { const data = await res.json(); setLeads(data); }
     } catch (error) { console.error("Error loading leads:", error); } finally { setLoading(false); }
   };
@@ -490,7 +490,7 @@ const LeadDataPage = () => {
     if(!window.confirm("Are you sure? This will delete the lead and all chat history.")) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/client/leads/${leadId}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await apiFetch(`/api/client/leads/${leadId}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
       if (res.ok) loadLeads();
       else alert("Failed to delete lead");
     } catch (err) { console.error(err); }

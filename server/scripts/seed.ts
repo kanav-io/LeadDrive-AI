@@ -16,7 +16,7 @@ const PLATFORMS = ["whatsapp", "email", "sms", "telegram"];
 const STATUSES = ["New", "Contacted", "Responded", "Qualified", "Closed"];
 
 const SALES_SCRIPTS = [
-  { agent: "Hi {name}, I saw you were interested in our AI tool. Do you have 5 mins?", lead: "Yes, I'm actually looking for automation." },
+  { agent: "Hi {name}, I saw you were interested in Engagio. Do you have 5 mins?", lead: "Yes, I'm actually looking for automation." },
   { agent: "Hello {name}, checking in on your trial.", lead: "I haven't had time yet, maybe next week?" },
   { agent: "Are you still looking for a solution?", lead: "No, we went with a competitor." },
   { agent: "Great news! We have a discount for you.", lead: "Oh really? How much?" },
@@ -26,12 +26,15 @@ function random(arr: any[]) { return arr[Math.floor(Math.random() * arr.length)]
 function randomPhone() { return `+1${Math.floor(Math.random() * 9000000000 + 1000000000)}`; }
 
 async function main() {
-  console.log("🌱 Starting Seed Process...");
+  console.log("🌱 Starting Lightweight Seed Process for Engagio.ai...");
   
-  const client = postgres(DB_URL as string);
+  // 1. SSL CONNECTION (Required for Render)
+  const client = postgres(DB_URL as string, { 
+    ssl: 'require' 
+  });
   const db = drizzle(client, { schema });
 
-  // 1. CLEANUP
+  // 2. CLEANUP
   console.log("🧹 Clearing existing data...");
   try {
     await db.delete(schema.messages);
@@ -39,48 +42,34 @@ async function main() {
     await db.delete(schema.clients);
     console.log("   ✓ Data cleared");
   } catch (err) {
-    console.warn("   ⚠️ Warning: Could not clear data (might be empty already). Continuing...");
+    console.warn("   ⚠️ Warning: Could not clear data (tables might be missing).", err);
   }
 
-  // 2. CREATE CLIENTS
-  console.log("👤 Creating Clients...");
+  // 3. CREATE SINGLE CLIENT
+  console.log("👤 Creating Admin Client...");
   const hashedPassword = await bcrypt.hash("password123", 10);
   
-  // FIX: Explicitly type the array
   type ClientInsert = typeof schema.clients.$inferInsert;
   const clientsData: ClientInsert[] = [];
 
-  // Client 1: The Demo User
+  // ONLY 1 CLIENT (Saves Space)
   clientsData.push({
-    email: "demo@leaddrive.ai",
+    email: "demo@engagio.ai",
     name: "Demo Admin", 
     passwordHash: hashedPassword,
-    companyDetails: { companyName: "LeadDrive Demo", industry: "SaaS" },
-    productDetails: { productName: "AI Agent", pricingModel: "Subscription" }
+    companyDetails: { companyName: "Engagio Demo", industry: "SaaS" },
+    productDetails: { productName: "AI Sales Agent", pricingModel: "Subscription" }
   });
-
-  // Clients 2-10: Randoms
-  for (let i = 0; i < 9; i++) {
-    const fn = random(FIRST_NAMES);
-    const ln = random(LAST_NAMES);
-    clientsData.push({
-      email: `${fn.toLowerCase()}.${ln.toLowerCase()}${i}@example.com`,
-      name: `${fn} ${ln}`,
-      passwordHash: hashedPassword,
-      companyDetails: { companyName: `${ln} Inc`, industry: "Tech" },
-      productDetails: { productName: "SuperWidget", pricingModel: "SaaS" }
-    });
-  }
 
   const insertedClients = await db.insert(schema.clients).values(clientsData).returning();
   
-  // 3. CREATE LEADS & MESSAGES
+  // 4. CREATE LEADS & MESSAGES
   console.log("📋 Creating Leads & Chats...");
   
-  // FIX: Explicitly type this array too
   type MessageInsert = typeof schema.messages.$inferInsert;
   const allMessages: MessageInsert[] = [];
 
+  // Generate 50 Leads for the single client
   for (const client of insertedClients) {
     for (let i = 0; i < 50; i++) {
       const fn = random(FIRST_NAMES);
@@ -107,7 +96,7 @@ async function main() {
 
       const [insertedLead] = await db.insert(schema.leads).values(lead).returning();
       
-      // 4. GENERATE CHAT HISTORY
+      // GENERATE CHAT HISTORY (40% chance)
       if (Math.random() > 0.6) {
         const script = random(SALES_SCRIPTS);
         const baseTime = new Date(insertedLead.createdAt!).getTime();
@@ -153,17 +142,18 @@ async function main() {
   }
 
   console.log("\n------------------------------------------------");
-  console.log("🎉 SEEDING COMPLETE");
+  console.log("🎉 SEEDING COMPLETE (Lightweight Mode)");
   console.log("------------------------------------------------");
   console.log(`✅ Clients:  ${insertedClients.length}`);
-  console.log(`✅ Leads:    ${insertedClients.length * 50}`);
+  console.log(`✅ Leads:    50`);
   console.log(`✅ Messages: ${allMessages.length}`);
   console.log("------------------------------------------------");
   console.log("Login with:");
-  console.log("📧 Email:    demo@leaddrive.ai");
+  console.log("📧 Email:    demo@engagio.ai");
   console.log("🔑 Password: password123");
   console.log("------------------------------------------------");
 
+  await client.end();
   process.exit(0);
 }
 
