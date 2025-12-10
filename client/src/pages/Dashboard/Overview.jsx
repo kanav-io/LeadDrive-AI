@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ArrowUpRight, Wallet, Zap, Target, TrendingUp, 
-  CheckCircle2, Clock, Loader2, Filter, Download,
-  MessageSquare, Mail, Phone
+  CheckCircle2, Clock, Loader2, Download,
+  MessageSquare 
 } from 'lucide-react';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -10,27 +10,23 @@ import {
 } from 'recharts';
 import Card from '../../components/ui/Card';
 
-// Color Mapping for Platforms
 const PLATFORM_COLORS = {
-  WhatsApp: '#22c55e', // Green
-  Email: '#f97316',    // Orange
-  Sms: '#3b82f6',      // Blue
-  Telegram: '#0ea5e9'  // Sky
+  WhatsApp: '#22c55e', 
+  Email: '#f97316',    
+  Sms: '#3b82f6',      
+  Telegram: '#0ea5e9'  
 };
 
 const OverviewPage = () => {
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [timeRange, setTimeRange] = useState('7d'); // Default to 7 Days
+  const [timeRange, setTimeRange] = useState('7d'); 
 
-  // --- FETCH REAL METRICS ---
   useEffect(() => {
     const fetchOverview = async () => {
-      setLoading(true); // Show loader when switching range
+      setLoading(true); 
       try {
         const token = localStorage.getItem('token');
-        
-        // DYNAMIC URL: We pass the selected timeRange to the backend
         const res = await fetch(`/api/client/overview?range=${timeRange}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -46,56 +42,92 @@ const OverviewPage = () => {
       }
     };
     fetchOverview();
-  }, [timeRange]); // Re-run whenever 'timeRange' changes
+  }, [timeRange]);
+
+  // --- NEW: HANDLE CSV DOWNLOAD ---
+  const handleDownload = () => {
+    if (!metrics) return;
+
+    // 1. Prepare Data Rows
+    const rows = [
+      ["Report Type", "Agent Overview"],
+      ["Date Range", timeRange],
+      ["Generated At", new Date().toLocaleString()],
+      [], // Empty row
+      ["KPI Summary"],
+      ["Total Leads", metrics.totalLeads],
+      ["Messages Sent", metrics.totalMessagesSent],
+      [],
+      ["Pipeline Breakdown"],
+      ["Status", "Count"],
+      ...metrics.statusBreakdown.map(s => [s.status, s.count]),
+      [],
+      ["Platform Mix"],
+      ["Platform", "Volume"],
+      ...metrics.platformDistribution.map(p => [p.name, p.value])
+    ];
+
+    // 2. Convert to CSV String
+    const csvContent = "data:text/csv;charset=utf-8," 
+      + rows.map(e => e.join(",")).join("\n");
+
+    // 3. Trigger Browser Download
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `agent_report_${timeRange}_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   if (loading && !metrics) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 text-gray-500">
-        <Loader2 className="animate-spin w-8 h-8 text-indigo-500 mb-4"/>
-        <p>Analyzing Agent Performance...</p>
+      <div className="flex flex-col items-center justify-center h-[60vh] text-gray-500">
+        <Loader2 className="animate-spin w-10 h-10 text-indigo-500 mb-4"/>
+        <p className="text-sm font-medium animate-pulse">Syncing Agent Data...</p>
       </div>
     );
   }
 
-  // --- DERIVE DATA ---
+  // --- DATA PREP ---
   const totalLeads = metrics?.totalLeads || 0;
   const totalMessages = metrics?.totalMessagesSent || 0;
   
-  // Calculate Conversion Rate
   const getStatusCount = (status) => metrics?.statusBreakdown?.find(s => s.status?.toLowerCase() === status.toLowerCase())?.count || 0;
+  const newCount = getStatusCount('New');
+  const contactedCount = totalLeads - newCount; 
   const qualifiedCount = getStatusCount('Qualified');
-  const contactedCount = totalLeads - getStatusCount('New'); 
+  const closedCount = getStatusCount('Closed');
 
-  // Funnel Data
   const funnelData = [
     { name: 'Total Leads', value: totalLeads, fill: '#4f46e5' },
     { name: 'Contacted', value: contactedCount, fill: '#6366f1' },
-    { name: 'Qualified', value: qualifiedCount, fill: '#a5b4fc' },
+    { name: 'Qualified', value: qualifiedCount, fill: '#818cf8' },
+    { name: 'Closed', value: closedCount, fill: '#a5b4fc' },
   ];
 
-  // Chart Data (Safe Default)
   const chartData = metrics?.engagementTrends?.length > 0 
     ? metrics.engagementTrends 
-    : [{ name: 'Today', leads: 0, replies: 0 }];
+    : [{ name: 'Today', replies: 0 }];
 
-  // Platform Data
   const platformData = metrics?.platformDistribution?.map(p => ({
     name: p.name,
     value: p.value,
-    color: PLATFORM_COLORS[p.name] || '#8884d8'
+    color: PLATFORM_COLORS[p.name] || '#6366f1'
   })) || [];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-10">
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
       
-      {/* HEADER: Title + Filters */}
+      {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-white tracking-tight">Command Center</h2>
           <p className="text-gray-400 text-sm">Real-time insights on your agent's performance.</p>
         </div>
         
-        <div className="flex items-center gap-2 bg-zinc-900/50 p-1 rounded-lg border border-white/5">
+        <div className="flex items-center gap-2 bg-zinc-900/80 p-1 rounded-lg border border-white/5 backdrop-blur-sm">
           {['7d', '30d', '90d'].map((range) => (
             <button
               key={range}
@@ -110,7 +142,13 @@ const OverviewPage = () => {
             </button>
           ))}
           <div className="w-px h-4 bg-white/10 mx-1"></div>
-          <button className="p-1.5 text-gray-400 hover:text-white transition-colors">
+          
+          {/* DOWNLOAD BUTTON (Now Functional) */}
+          <button 
+            onClick={handleDownload}
+            className="p-1.5 text-gray-400 hover:text-white transition-colors hover:bg-white/10 rounded-md"
+            title="Download CSV Report"
+          >
             <Download className="w-4 h-4" />
           </button>
         </div>
@@ -124,12 +162,9 @@ const OverviewPage = () => {
         <KPICard title="Est. Savings" value={`$${(totalMessages * 0.5).toLocaleString()}`} icon={Wallet} trend="Est." trendColor="text-gray-400" sub="vs Manual Labor" iconColor="text-emerald-400"/>
       </div>
 
-      {/* CHARTS ROW */}
+      {/* CHART ROW */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* AREA CHART */}
-        <Card className="lg:col-span-2 min-h-[350px] flex flex-col relative overflow-hidden">
-          {loading && <div className="absolute inset-0 bg-black/50 backdrop-blur-sm z-20 flex items-center justify-center"><Loader2 className="animate-spin w-8 h-8 text-indigo-500"/></div>}
+        <Card className="lg:col-span-2 min-h-[350px] flex flex-col relative overflow-hidden border-gray-800 bg-gray-900/30">
           <div className="flex justify-between items-start mb-6 z-10">
             <div>
               <h3 className="text-lg font-bold text-white">Engagement Activity</h3>
@@ -148,17 +183,17 @@ const OverviewPage = () => {
                 <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
                 <XAxis dataKey="name" stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="#666" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ backgroundColor: '#18181b', border: '1px solid #27272a' }} itemStyle={{ color: '#fff' }} />
+                <Tooltip contentStyle={{ backgroundColor: '#18181b', border: '1px solid #27272a', borderRadius: '8px' }} itemStyle={{ color: '#fff' }} />
                 <Area type="monotone" dataKey="replies" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorReplies)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </Card>
 
-        {/* PIE CHART */}
-        <Card className="flex flex-col min-h-[350px]">
+        <Card className="flex flex-col min-h-[350px] border-gray-800 bg-gray-900/30">
           <div className="mb-4">
             <h3 className="text-lg font-bold text-white">Channel Mix</h3>
+            <p className="text-xs text-gray-500">Where are leads coming from?</p>
           </div>
           <div className="flex-1 relative">
             {platformData.length > 0 ? (
@@ -167,7 +202,7 @@ const OverviewPage = () => {
                   <Pie data={platformData} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value" stroke="none">
                     {platformData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ backgroundColor: '#18181b', border: '1px solid #27272a' }} />
+                  <Tooltip contentStyle={{ backgroundColor: '#18181b', border: '1px solid #27272a', borderRadius: '8px' }} itemStyle={{ color: '#fff' }} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -189,20 +224,23 @@ const OverviewPage = () => {
 
       {/* BOTTOM ROW */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* FUNNEL */}
-        <Card>
-           <div className="mb-6"><h3 className="text-lg font-bold text-white">Pipeline Funnel</h3></div>
-           <div className="space-y-4">
+        <Card className="border-gray-800 bg-gray-900/30">
+           <div className="mb-6">
+             <h3 className="text-lg font-bold text-white">Pipeline Funnel</h3>
+             <p className="text-xs text-gray-500">Lead progression stages</p>
+           </div>
+           <div className="space-y-5">
              {funnelData.map((stage) => {
                const max = funnelData[0].value || 1; 
                const percent = Math.round((stage.value / max) * 100);
                return (
                  <div key={stage.name}>
-                   <div className="flex justify-between text-xs text-gray-300 mb-1">
-                     <span>{stage.name}</span><span>{stage.value}</span>
+                   <div className="flex justify-between text-xs text-gray-300 mb-1.5">
+                     <span className="font-medium">{stage.name}</span>
+                     <span className="text-white">{stage.value}</span>
                    </div>
-                   <div className="w-full h-2 bg-gray-900 rounded-full overflow-hidden">
-                      <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${percent}%`, backgroundColor: stage.fill }} />
+                   <div className="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                      <div className="h-full rounded-full transition-all duration-1000 ease-out" style={{ width: `${percent}%`, backgroundColor: stage.fill }} />
                    </div>
                  </div>
                );
@@ -210,24 +248,33 @@ const OverviewPage = () => {
            </div>
         </Card>
 
-        {/* ACTIVITY FEED */}
-        <Card className="lg:col-span-2 flex flex-col">
-          <div className="mb-6"><h3 className="text-lg font-bold text-white">Live Activity Feed</h3></div>
-          <div className="flex-1 space-y-4 overflow-y-auto max-h-[300px] pr-2 scrollbar-thin scrollbar-thumb-gray-800">
+        <Card className="lg:col-span-2 flex flex-col border-gray-800 bg-gray-900/30">
+          <div className="mb-6">
+            <h3 className="text-lg font-bold text-white">Live Activity Feed</h3>
+            <p className="text-xs text-gray-500">Real-time interactions from all channels</p>
+          </div>
+          <div className="flex-1 space-y-3 overflow-y-auto max-h-[300px] pr-2 scrollbar-thin scrollbar-thumb-gray-800 scrollbar-track-transparent">
             {metrics?.recentActivity?.length === 0 ? (
-               <div className="text-center text-gray-500 py-8 text-sm">No recent activity detected.</div>
+               <div className="text-center text-gray-500 py-8 text-sm flex flex-col items-center">
+                 <MessageSquare className="w-8 h-8 mb-2 opacity-20"/>
+                 No recent activity detected.
+               </div>
             ) : (
               metrics?.recentActivity?.map((act, idx) => (
-                <div key={idx} className="flex gap-4 p-3 rounded-xl hover:bg-white/5 transition-colors border border-transparent hover:border-white/5">
-                  <div className={`mt-1 w-2 h-2 rounded-full shrink-0 ${act.role === 'agent' ? 'bg-indigo-500' : 'bg-emerald-500'}`} />
+                <div key={idx} className="flex gap-4 p-3 rounded-xl bg-black/20 hover:bg-white/5 transition-colors border border-white/5 group">
+                  <div className={`mt-1 w-2 h-2 rounded-full shrink-0 ${act.role === 'agent' ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]' : 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]'}`} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-white font-medium truncate">
-                      {act.role === 'agent' ? 'AI Agent' : act.leadName}
-                      <span className="text-gray-500 font-normal ml-2 text-xs">via {act.platform}</span>
-                    </p>
-                    <p className="text-xs text-gray-400 mt-1 line-clamp-1">{act.content}</p>
+                    <div className="flex justify-between items-start">
+                      <p className="text-sm text-white font-medium truncate">
+                        {act.role === 'agent' ? <span className="text-indigo-300">AI Agent</span> : act.leadName}
+                      </p>
+                      <span className="text-[10px] text-gray-600 flex items-center gap-1">
+                        <Clock className="w-3 h-3" /> {new Date(act.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-400 mt-0.5 line-clamp-1 group-hover:text-gray-300 transition-colors">{act.content}</p>
+                    <p className="text-[10px] text-gray-600 mt-1 capitalize">{act.platform}</p>
                   </div>
-                  <span className="text-[10px] text-gray-600">{new Date(act.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
                 </div>
               ))
             )}
@@ -239,7 +286,7 @@ const OverviewPage = () => {
 };
 
 const KPICard = ({ title, value, icon: Icon, trend, trendColor, sub, iconColor = "text-indigo-400" }) => (
-  <Card className="p-5 relative overflow-hidden group hover:border-indigo-500/30 transition-all duration-300">
+  <Card className="p-5 relative overflow-hidden group hover:border-indigo-500/30 transition-all duration-300 border-gray-800 bg-gray-900/30">
     <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity transform group-hover:scale-110 duration-300">
       <Icon className={`w-12 h-12 ${iconColor}`} />
     </div>

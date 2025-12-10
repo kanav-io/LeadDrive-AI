@@ -4,10 +4,10 @@ import {
   X, Mail, Phone, MapPin, Globe, Building2, User, AlertCircle
 } from 'lucide-react';
 
-import OverviewPage from './Dashboard/Overview';
-import LeadDataPage from './Dashboard/LeadData';
-import KnowledgeBasePage from './Dashboard/KnowledgeBase';
-import SettingsPage from './Dashboard/Settings';
+import OverviewPage from '../pages/Dashboard/Overview';
+import LeadDataPage from '../pages/Dashboard/LeadData';
+import KnowledgeBasePage from '../pages/Dashboard/KnowledgeBase';
+import SettingsPage from '../pages/Dashboard/Settings';
 
 const DashboardLayout = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -15,10 +15,10 @@ const DashboardLayout = ({ onLogout }) => {
   const [profileData, setProfileData] = useState(null);
   
   // --- CONFIG ALERTS ---
-  const [needsConfig, setNeedsConfig] = useState(false);   // Agent Settings missing?
-  const [needsKbConfig, setNeedsKbConfig] = useState(false); // Knowledge Base missing?
+  const [needsConfig, setNeedsConfig] = useState(false);
+  const [needsKbConfig, setNeedsKbConfig] = useState(false);
 
-  // --- 1. FETCH ALL REQUIRED DATA ---
+  // --- 1. FETCH STATUS & STRICT VALIDATION ---
   useEffect(() => {
     const fetchAllStatus = async () => {
       try {
@@ -26,30 +26,40 @@ const DashboardLayout = ({ onLogout }) => {
         if (!token) return;
         const headers = { 'Authorization': `Bearer ${token}` };
 
-        // We run both checks in parallel for speed
         const [settingsRes, kbRes] = await Promise.all([
           fetch('/api/client/settings', { headers }),
           fetch('/api/client/knowledgebase', { headers })
         ]);
 
-        // A. Check Settings (Profile & Agent Config)
+        // A. CHECK SETTINGS (Strict)
         if (settingsRes.ok) {
           const data = await settingsRes.json();
           setProfileData(data.profile);
           
-          // Alert if Agent Config is empty
-          const configEmpty = !data.agentConfig || Object.keys(data.agentConfig).length === 0;
-          setNeedsConfig(configEmpty);
+          const p = data.profile || {};
+          
+          // Logic: Alert stays active if ANY critical field is missing
+          // Matches your Zod Schema requirements
+          const isProfileComplete = 
+            p.fullName?.trim().length > 0 && 
+            p.email?.trim().length > 0 && 
+            p.companyName?.trim().length > 0 && // <--- Critical
+            p.website?.trim().length > 0;       // <--- Critical
+
+          setNeedsConfig(!isProfileComplete);
         }
 
-        // B. Check Knowledge Base
+        // B. CHECK KNOWLEDGE BASE (Strict)
         if (kbRes.ok) {
           const kbData = await kbRes.json();
-          // Alert if Company OR Product details are empty
-          const companyEmpty = !kbData.companyDetails || Object.keys(kbData.companyDetails).length === 0;
-          const productEmpty = !kbData.productDetails || Object.keys(kbData.productDetails).length === 0;
-          
-          setNeedsKbConfig(companyEmpty || productEmpty);
+          const co = kbData.companyDetails || {};
+          const prod = kbData.productDetails || {};
+
+          // Logic: Alert stays active if critical AI context is missing
+          const isCoComplete = co.companyName?.trim().length > 0 && co.industry?.trim().length > 0;
+          const isProdComplete = prod.productName?.trim().length > 0 && prod.pricingModel?.trim().length > 0;
+
+          setNeedsKbConfig(!isCoComplete || !isProdComplete);
         }
 
       } catch (error) {
@@ -57,7 +67,7 @@ const DashboardLayout = ({ onLogout }) => {
       }
     };
     fetchAllStatus();
-  }, []); // Runs once on mount
+  }, [activeTab]); // Re-check whenever tab changes (in case they just saved)
 
   // --- 2. SIDEBAR ITEMS ---
   const sidebarItems = [
@@ -67,19 +77,35 @@ const DashboardLayout = ({ onLogout }) => {
       id: 'knowledge', 
       icon: BookOpen, 
       label: 'Knowledge Base',
-      alert: needsKbConfig // <--- Alert for KB
+      alert: needsKbConfig 
     },
     { 
       id: 'settings', 
       icon: Settings, 
       label: 'Settings',
-      alert: needsConfig // <--- Alert for Agent Config
+      alert: needsConfig 
     },
   ];
 
-  const getInitials = (name) => {
-    if (!name) return 'ME';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+  // Helper: Renders Avatar or Icon
+  const renderAvatar = (name, size = "md") => {
+    const hasName = name && name.trim().length > 0;
+    
+    // Size classes
+    const sizeClass = size === "lg" ? "w-24 h-24 text-3xl" : "w-8 h-8 text-sm";
+    const iconSize = size === "lg" ? "w-10 h-10" : "w-4 h-4";
+
+    return (
+      <div className={`${sizeClass} rounded-full bg-indigo-600 flex items-center justify-center font-bold text-white shadow-md border border-white/10 relative overflow-hidden`}>
+        {hasName ? (
+          // Show Initials
+          name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)
+        ) : (
+          // Show Icon if no name
+          <User className={iconSize} />
+        )}
+      </div>
+    );
   };
 
   const renderContent = () => {
@@ -122,9 +148,8 @@ const DashboardLayout = ({ onLogout }) => {
               <div className="p-8 pb-6 flex flex-col items-center relative z-10">
                 <div className="relative mb-6">
                   <div className="absolute -inset-1 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full blur opacity-70"></div>
-                  <div className="w-24 h-24 rounded-full bg-zinc-950 relative flex items-center justify-center border border-zinc-800 text-3xl font-black text-white z-10">
-                     {getInitials(profileData?.fullName)}
-                  </div>
+                  {/* LARGE AVATAR */}
+                  {renderAvatar(profileData?.fullName, "lg")}
                 </div>
 
                 <div className="text-center space-y-2 mb-8 w-full">
@@ -182,9 +207,8 @@ const DashboardLayout = ({ onLogout }) => {
               {item.alert && (
                 <div className="relative group/tooltip">
                    <AlertCircle className="w-4 h-4 text-amber-500 animate-pulse" />
-                   {/* Tooltip */}
                    <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 w-48 bg-gray-900 text-xs text-white p-2 rounded border border-gray-700 opacity-0 group-hover/tooltip:opacity-100 pointer-events-none transition-opacity z-50 shadow-xl">
-                      Action required! Data missing.
+                      Complete your setup! Essential data missing.
                    </div>
                 </div>
               )}
@@ -210,11 +234,11 @@ const DashboardLayout = ({ onLogout }) => {
             onClick={() => setShowProfile(true)}
             className="group flex items-center gap-3 p-1 pr-4 rounded-full bg-zinc-900 border border-zinc-800 hover:border-indigo-500/50 transition-all cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-sm font-bold text-white shadow-md group-hover:shadow-indigo-500/20 transition-all">
-              {getInitials(profileData?.fullName)}
-            </div>
+            {/* SMALL AVATAR */}
+            {renderAvatar(profileData?.fullName, "sm")}
+            
             <span className="text-sm font-medium text-zinc-300 group-hover:text-white hidden md:block">
-              {profileData?.fullName?.split(' ')[0] || "Profile"}
+              {profileData?.fullName ? profileData.fullName.split(' ')[0] : "Profile"}
             </span>
           </button>
         </header>

@@ -1,55 +1,95 @@
 import React, { useState, useEffect } from 'react';
-import { Globe, Zap, Save, Building2, Target, ShieldAlert, Loader2 } from 'lucide-react';
+import { 
+  Save, Building2, Zap, Loader2, AlertCircle, 
+  ThumbsUp, XCircle, DollarSign, ShieldAlert
+} from 'lucide-react';
 import Card from '../../components/ui/Card';
-import InputGroup from '../../components/ui/InputGroup';
 import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
+import { extractValidationErrors } from '../../utils/formUtils';
+
+// --- LOCAL TEXTAREA COMPONENT ---
+// Reuses the exact same styles/logic as Input for consistency
+const TextArea = ({ label, error, required, className = "", ...props }) => (
+  <div className={`space-y-1.5 ${className}`}>
+    {label && (
+      <label className="block text-sm font-medium text-gray-400">
+        {label} {required && <span className="text-red-500">*</span>}
+      </label>
+    )}
+    <textarea 
+      className={`
+        w-full bg-gray-900 rounded-lg px-4 py-3 text-white outline-none transition-all min-h-[100px] resize-y
+        border ${error 
+          ? 'border-red-500/50 focus:border-red-500' 
+          : 'border-gray-800 focus:border-indigo-500'
+        }
+        placeholder:text-gray-600 text-sm leading-relaxed
+      `}
+      {...props}
+    />
+    {error && (
+      <p className="text-xs text-red-400 flex items-center gap-1 animate-in slide-in-from-top-1">
+        <AlertCircle className="w-3 h-3" /> {error}
+      </p>
+    )}
+  </div>
+);
 
 const KnowledgeBasePage = () => {
-  // 1. Loading & UI States
+  // 1. UI States
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState(null); // { type: 'success' | 'error', text: '' }
+  const [globalMessage, setGlobalMessage] = useState(null);
+  
+  // 2. Validation State (The "Red Text" & "Red Border" source)
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  // 2. Form Data State (Mapped to your Backend JSON columns)
+  // 3. Form Data (Matches your Zod Schema exactly)
   const [formData, setFormData] = useState({
     companyDetails: {
       companyName: '',
       industry: '',
       missionStatement: '',
+      uniqueSellingPoint: '',
+      website: '',
+      contactEmail: '',
+      contactPhone: '',
+      operatingHours: '',
       targetAudience: '',
       brandTone: ''
     },
     productDetails: {
       productName: '',
-      pricingModel: '',
+      description: '',
+      painPoints: '',
       keyFeatures: '',
+      pricingModel: '',
+      pricingTiers: '',
+      activeOffers: '',
       competitors: '',
-      objections: ''
+      objections: '',
+      guaranteePolicy: '',
+      caseStudies: ''
     }
   });
 
-  // 3. Fetch Data on Mount
+  // 4. Load Data
   useEffect(() => {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem('token');
-        if (!token) return; // Middleware or Router will usually handle redirect if missing
-
         const response = await fetch('/api/client/knowledgebase', {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
+          headers: { 'Authorization': `Bearer ${token}` }
         });
 
         if (response.ok) {
           const data = await response.json();
-          // Merge fetched data with default state to avoid uncontrolled input warnings
-          setFormData({
-            companyDetails: { ...formData.companyDetails, ...(data.companyDetails || {}) },
-            productDetails: { ...formData.productDetails, ...(data.productDetails || {}) }
-          });
+          // Merge to avoid undefined issues
+          setFormData(prev => ({
+            companyDetails: { ...prev.companyDetails, ...data.companyDetails },
+            productDetails: { ...prev.productDetails, ...data.productDetails }
+          }));
         }
       } catch (error) {
         console.error("Failed to load knowledge base:", error);
@@ -60,25 +100,27 @@ const KnowledgeBasePage = () => {
     fetchData();
   }, []);
 
-  // 4. Input Handlers
-  const handleCompanyChange = (field, value) => {
+  // 5. Handle Changes & Clear Errors
+  const handleChange = (section, field, value) => {
     setFormData(prev => ({
       ...prev,
-      companyDetails: { ...prev.companyDetails, [field]: value }
+      [section]: { ...prev[section], [field]: value }
     }));
+    
+    // Auto-remove error when user fixes it
+    const errorKey = `${section}.${field}`;
+    if (fieldErrors[errorKey]) {
+      const newErrors = { ...fieldErrors };
+      delete newErrors[errorKey];
+      setFieldErrors(newErrors);
+    }
   };
 
-  const handleProductChange = (field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      productDetails: { ...prev.productDetails, [field]: value }
-    }));
-  };
-
-  // 5. Save Handler
+  // 6. Save Logic
   const handleSave = async () => {
     setSaving(true);
-    setMessage(null);
+    setGlobalMessage(null);
+    setFieldErrors({}); // Clear old errors
 
     try {
       const token = localStorage.getItem('token');
@@ -91,45 +133,53 @@ const KnowledgeBasePage = () => {
         body: JSON.stringify(formData)
       });
 
-      if (!response.ok) throw new Error("Failed to save changes");
-
       const data = await response.json();
-      setFormData(data); // Update state with server response
-      
-      setMessage({ type: 'success', text: 'Knowledge base updated successfully!' });
-      setTimeout(() => setMessage(null), 3000);
+
+      if (!response.ok) {
+        // CATCH ZOD ERRORS HERE
+        if (response.status === 400 && data.details) {
+          const errors = extractValidationErrors(data); // Using your util
+          setFieldErrors(errors);
+          setGlobalMessage({ type: 'error', text: 'Please fix the highlighted errors.' });
+        } else {
+          throw new Error(data.error || "Failed to save");
+        }
+        return;
+      }
+
+      // Success
+      setFormData(prev => ({
+        companyDetails: { ...prev.companyDetails, ...data.companyDetails },
+        productDetails: { ...prev.productDetails, ...data.productDetails }
+      }));
+      setGlobalMessage({ type: 'success', text: 'Knowledge base updated successfully!' });
+      setTimeout(() => setGlobalMessage(null), 3000);
 
     } catch (error) {
-      setMessage({ type: 'error', text: 'Error saving data. Please try again.' });
+      setGlobalMessage({ type: 'error', text: error.message });
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex h-[50vh] items-center justify-center">
-        <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-      </div>
-    );
-  }
+  if (loading) return <div className="flex h-[50vh] items-center justify-center"><Loader2 className="w-8 h-8 text-indigo-500 animate-spin" /></div>;
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20 relative">
       
-      {/* Page Header */}
+      {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-white">Knowledge Base</h2>
           <p className="text-gray-400 text-sm">Configure the brain of your AI agent with deep context.</p>
         </div>
         
-        {/* Desktop Save Button */}
         <div className="hidden md:flex items-center gap-4">
-          {message && (
-             <span className={`text-sm ${message.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
-               {message.text}
-             </span>
+          {globalMessage && (
+             <div className={`text-sm px-3 py-1.5 rounded-lg flex items-center gap-2 ${globalMessage.type === 'error' ? 'bg-red-500/10 text-red-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
+               {globalMessage.type === 'error' ? <XCircle className="w-4 h-4"/> : <ThumbsUp className="w-4 h-4"/>}
+               {globalMessage.text}
+             </div>
           )}
           <Button onClick={handleSave} disabled={saving}>
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -140,124 +190,218 @@ const KnowledgeBasePage = () => {
 
       <div className="grid xl:grid-cols-2 gap-6">
         
-        {/* 1. Company Context Box */}
+        {/* --- CARD 1: COMPANY DETAILS --- */}
         <Card className="h-full">
           <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
-            <div className="p-2 bg-indigo-500/10 rounded-lg border border-indigo-500/20">
-              <Building2 className="w-5 h-5 text-indigo-400" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-white">Company Profile</h3>
-              <p className="text-xs text-gray-500">Who is the agent representing?</p>
-            </div>
+            <div className="p-2 bg-indigo-500/10 rounded-lg border border-indigo-500/20"><Building2 className="w-5 h-5 text-indigo-400" /></div>
+            <div><h3 className="text-lg font-bold text-white">Company Profile</h3><p className="text-xs text-gray-500">Core identity and contact info.</p></div>
           </div>
           
           <div className="space-y-5">
+            {/* Required Fields */}
             <div className="grid grid-cols-2 gap-4">
-              <InputGroup 
+              <Input 
                 label="Company Name" 
-                placeholder="e.g. AgentX"
                 value={formData.companyDetails.companyName}
-                onChange={(e) => handleCompanyChange('companyName', e.target.value)}
+                onChange={(e) => handleChange('companyDetails', 'companyName', e.target.value)}
+                error={fieldErrors['companyDetails.companyName']}
+                required // Shows red asterisk
               />
-              <InputGroup 
+              <Input 
                 label="Industry / Niche" 
-                placeholder="e.g. Fintech"
                 value={formData.companyDetails.industry}
-                onChange={(e) => handleCompanyChange('industry', e.target.value)}
+                onChange={(e) => handleChange('companyDetails', 'industry', e.target.value)}
+                error={fieldErrors['companyDetails.industry']}
+                required
               />
             </div>
 
-            <InputGroup 
-              label="Mission Statement & USP" 
-              multiline 
-              placeholder="What do you do and why are you different?"
+            {/* Operational Info */}
+            <div className="grid grid-cols-2 gap-4">
+              <Input 
+                label="Website" 
+                placeholder="https://..."
+                value={formData.companyDetails.website}
+                onChange={(e) => handleChange('companyDetails', 'website', e.target.value)}
+                error={fieldErrors['companyDetails.website']}
+              />
+              <Input 
+                label="Operating Hours" 
+                placeholder="9am - 5pm EST"
+                value={formData.companyDetails.operatingHours}
+                onChange={(e) => handleChange('companyDetails', 'operatingHours', e.target.value)}
+                error={fieldErrors['companyDetails.operatingHours']}
+              />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <Input 
+                label="Support Email" 
+                value={formData.companyDetails.contactEmail}
+                onChange={(e) => handleChange('companyDetails', 'contactEmail', e.target.value)}
+                error={fieldErrors['companyDetails.contactEmail']}
+              />
+              <Input 
+                label="Support Phone" 
+                value={formData.companyDetails.contactPhone}
+                onChange={(e) => handleChange('companyDetails', 'contactPhone', e.target.value)}
+                error={fieldErrors['companyDetails.contactPhone']}
+              />
+            </div>
+
+            {/* Strategic TextAreas */}
+            <TextArea 
+              label="Mission Statement" 
+              placeholder="What do you do?"
               value={formData.companyDetails.missionStatement}
-              onChange={(e) => handleCompanyChange('missionStatement', e.target.value)}
+              onChange={(e) => handleChange('companyDetails', 'missionStatement', e.target.value)}
+              error={fieldErrors['companyDetails.missionStatement']}
+            />
+            <TextArea 
+              label="Unique Selling Point (USP)" 
+              placeholder="Why are you better than others?"
+              value={formData.companyDetails.uniqueSellingPoint}
+              onChange={(e) => handleChange('companyDetails', 'uniqueSellingPoint', e.target.value)}
+              error={fieldErrors['companyDetails.uniqueSellingPoint']}
             />
 
-            <InputGroup 
-              label="Target Audience (ICP)" 
-              placeholder="e.g. CTOs of Series A startups..."
-              value={formData.companyDetails.targetAudience}
-              onChange={(e) => handleCompanyChange('targetAudience', e.target.value)}
-            />
-
-            <InputGroup 
-              label="Brand Tone & Voice" 
-              placeholder="e.g. Professional, Empathetic, Witty"
-              value={formData.companyDetails.brandTone}
-              onChange={(e) => handleCompanyChange('brandTone', e.target.value)}
-            />
+            {/* Branding */}
+            <div className="grid grid-cols-2 gap-4">
+              <Input 
+                label="Target Audience" 
+                value={formData.companyDetails.targetAudience}
+                onChange={(e) => handleChange('companyDetails', 'targetAudience', e.target.value)}
+                error={fieldErrors['companyDetails.targetAudience']}
+              />
+              <Input 
+                label="Brand Tone" 
+                value={formData.companyDetails.brandTone}
+                onChange={(e) => handleChange('companyDetails', 'brandTone', e.target.value)}
+                error={fieldErrors['companyDetails.brandTone']}
+              />
+            </div>
           </div>
         </Card>
 
-        {/* 2. Product Specifics Box */}
+        {/* --- CARD 2: PRODUCT DETAILS --- */}
         <Card className="h-full">
           <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
-            <div className="p-2 bg-purple-500/10 rounded-lg border border-purple-500/20">
-              <Zap className="w-5 h-5 text-purple-400" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-white">Product Knowledge</h3>
-              <p className="text-xs text-gray-500">What is the agent selling?</p>
-            </div>
+            <div className="p-2 bg-purple-500/10 rounded-lg border border-purple-500/20"><Zap className="w-5 h-5 text-purple-400" /></div>
+            <div><h3 className="text-lg font-bold text-white">Product Knowledge</h3><p className="text-xs text-gray-500">What is the agent selling?</p></div>
           </div>
 
           <div className="space-y-5">
+            {/* Required Fields */}
             <div className="grid grid-cols-2 gap-4">
-              <InputGroup 
+              <Input 
                 label="Product Name" 
                 value={formData.productDetails.productName}
-                onChange={(e) => handleProductChange('productName', e.target.value)}
+                onChange={(e) => handleChange('productDetails', 'productName', e.target.value)}
+                error={fieldErrors['productDetails.productName']}
+                required
               />
-              <InputGroup 
+              <Input 
                 label="Pricing Model" 
-                placeholder="e.g. Freemium, Enterprise License"
+                placeholder="e.g. SaaS, One-time"
                 value={formData.productDetails.pricingModel}
-                onChange={(e) => handleProductChange('pricingModel', e.target.value)}
+                onChange={(e) => handleChange('productDetails', 'pricingModel', e.target.value)}
+                error={fieldErrors['productDetails.pricingModel']}
+                required
+              />
+            </div>
+            
+            <TextArea 
+              label="Elevator Pitch (Description)" 
+              placeholder="Short summary of the product..."
+              value={formData.productDetails.description}
+              onChange={(e) => handleChange('productDetails', 'description', e.target.value)}
+              error={fieldErrors['productDetails.description']}
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+               <TextArea 
+                label="Key Features" 
+                value={formData.productDetails.keyFeatures}
+                onChange={(e) => handleChange('productDetails', 'keyFeatures', e.target.value)}
+                error={fieldErrors['productDetails.keyFeatures']}
+              />
+              <TextArea 
+                label="Pain Points Solved" 
+                value={formData.productDetails.painPoints}
+                onChange={(e) => handleChange('productDetails', 'painPoints', e.target.value)}
+                error={fieldErrors['productDetails.painPoints']}
               />
             </div>
 
-            <InputGroup 
-              label="Key Features & Benefits" 
-              multiline 
-              placeholder="List the top 3-5 features..."
-              value={formData.productDetails.keyFeatures}
-              onChange={(e) => handleProductChange('keyFeatures', e.target.value)}
-            />
+            {/* Pricing Specifics */}
+            <div className="bg-gray-900/50 p-4 rounded-xl border border-gray-800 space-y-4">
+                <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                  <DollarSign className="w-3 h-3" /> Pricing Details
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <TextArea 
+                    label="Pricing Tiers" 
+                    placeholder="Basic: $10, Pro: $20"
+                    value={formData.productDetails.pricingTiers}
+                    onChange={(e) => handleChange('productDetails', 'pricingTiers', e.target.value)}
+                    error={fieldErrors['productDetails.pricingTiers']}
+                  />
+                   <TextArea 
+                    label="Active Offers" 
+                    placeholder="e.g. 20% off annual"
+                    value={formData.productDetails.activeOffers}
+                    onChange={(e) => handleChange('productDetails', 'activeOffers', e.target.value)}
+                    error={fieldErrors['productDetails.activeOffers']}
+                  />
+                </div>
+            </div>
 
-            <InputGroup 
-              label="Main Competitors" 
-              placeholder="Who are we up against?"
-              value={formData.productDetails.competitors}
-              onChange={(e) => handleProductChange('competitors', e.target.value)}
-            />
-
-            <div className="pt-2">
-              <div className="flex items-center gap-2 mb-2">
-                <ShieldAlert className="w-4 h-4 text-amber-500" />
-                <span className="text-sm font-medium text-amber-500">Objection Handling</span>
+            {/* Trust & Objections */}
+            <div className="space-y-4 pt-2">
+              <div className="flex items-center gap-2 text-amber-500">
+                <ShieldAlert className="w-4 h-4" />
+                <span className="text-sm font-medium">Objection Handling & Trust</span>
               </div>
-              <InputGroup 
-                label="Common Objections & Rebuttals" 
-                multiline 
-                placeholder="Q: It's too expensive. A: We actually save you 40%..."
+              
+              <TextArea 
+                label="Common Objections" 
+                placeholder="Q: Too expensive? A: We save time..."
                 value={formData.productDetails.objections}
-                onChange={(e) => handleProductChange('objections', e.target.value)}
+                onChange={(e) => handleChange('productDetails', 'objections', e.target.value)}
+                error={fieldErrors['productDetails.objections']}
+              />
+              
+              <div className="grid grid-cols-2 gap-4">
+                <Input 
+                  label="Competitors" 
+                  value={formData.productDetails.competitors}
+                  onChange={(e) => handleChange('productDetails', 'competitors', e.target.value)}
+                  error={fieldErrors['productDetails.competitors']}
+                />
+                <Input 
+                  label="Guarantee / Policy" 
+                  placeholder="e.g. 30-day refund"
+                  value={formData.productDetails.guaranteePolicy}
+                  onChange={(e) => handleChange('productDetails', 'guaranteePolicy', e.target.value)}
+                  error={fieldErrors['productDetails.guaranteePolicy']}
+                />
+              </div>
+
+              <TextArea 
+                label="Case Studies" 
+                placeholder="Links or summaries of success stories"
+                value={formData.productDetails.caseStudies}
+                onChange={(e) => handleChange('productDetails', 'caseStudies', e.target.value)}
+                error={fieldErrors['productDetails.caseStudies']}
               />
             </div>
           </div>
         </Card>
       </div>
       
-      {/* Floating Mobile Save Button */}
+      {/* Mobile Save Button */}
       <div className="fixed bottom-6 right-6 md:hidden z-50">
-        <Button 
-          onClick={handleSave}
-          disabled={saving}
-          className="shadow-2xl shadow-indigo-500/50 rounded-full w-14 h-14 !p-0 flex items-center justify-center"
-        >
+        <Button onClick={handleSave} disabled={saving} className="shadow-2xl shadow-indigo-500/50 rounded-full w-14 h-14 !p-0 flex items-center justify-center">
           {saving ? <Loader2 className="w-6 h-6 animate-spin" /> : <Save className="w-6 h-6" />}
         </Button>
       </div>

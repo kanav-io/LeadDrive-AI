@@ -1,137 +1,154 @@
 import React, { useState } from 'react';
-import { Bot, AlertCircle, Loader2 } from 'lucide-react';
+import { Bot, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
 import Card from '../components/ui/Card';
-import InputGroup from '../components/ui/InputGroup';
 import Button from '../components/ui/Button';
+// 1. Import Professional Tools
+import Input from '../components/ui/Input'; 
+import { extractValidationErrors } from '../utils/formUtils';
 
 const AuthPage = ({ onLoginSuccess, onBack }) => {
-  // 1. State to store what the user types
-  const [name, setName] = useState('Agent');
-  const [email, setEmail] = useState('AgentX@company.com');
-  const [password, setPassword] = useState('secret123');
-  
-  // 2. State for UI feedback (Loading spinners, Error messages)
+  // 2. Standardize State (Email & Password only - Name is not needed for Login)
+  const [formData, setFormData] = useState({ email: '', password: '' });
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  
+  // 3. Separate Global Errors (Network) from Field Errors (Validation)
+  const [globalError, setGlobalError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  // 3. The Integration Function
+  const handleChange = (e) => {
+    const field = e.target.id;
+    // Clear specific error when user types to improve UX
+    if (fieldErrors[field]) {
+      setFieldErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
+    setFormData({ ...formData, [field]: e.target.value });
+  };
+
   const handleLogin = async (e) => {
-    e.preventDefault(); // Stop page refresh
-    setIsLoading(true); // Show spinner
-    setError('');       // Clear old errors
+    e.preventDefault();
+    setIsLoading(true);
+    setGlobalError('');
+    setFieldErrors({}); // Clear previous errors
 
     try {
-      // PROXY CALL: This goes to http://localhost:5000/api/login automatically
-      const response = await fetch('api/auth/login', {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json' 
-        },
-        // PAYLOAD: Ensure your backend expects "email" and "password"
-        body: JSON.stringify({name, email, password }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
       });
 
       const data = await response.json();
 
-      if (response.ok) {
-        // --- SUCCESS ---
-        // Save the JWT token so we can use it for Dashboard requests later
-        localStorage.setItem('token', data.token);
-        
-        // Optional: Save user details if your backend sends them
-        if (data.user) {
-          localStorage.setItem('user', JSON.stringify(data.user));
+      if (!response.ok) {
+        // 4. Smart Error Handling
+        if (response.status === 400 && data.details) {
+          // Validation Error (e.g. "Invalid Email") -> Map to fields
+          const errors = extractValidationErrors(data);
+          setFieldErrors(errors);
+        } else {
+          // Logic Error (e.g. "Wrong Password") -> Show global banner
+          throw new Error(data.error || 'Login failed. Please check your credentials.');
         }
-
-        // Redirect to Dashboard
-        onLoginSuccess();
-      } else {
-        // --- FAILURE (401/400) ---
-        // Show the error message sent by the backend (e.g., "Wrong password")
-        
-        setError(data.message || 'Login failed. Please check your credentials.');
+        return; 
       }
+
+      // --- SUCCESS ---
+      localStorage.setItem('token', data.token);
+      if (data.user) {
+        localStorage.setItem('user', JSON.stringify(data.user));
+      }
+      onLoginSuccess();
+
     } catch (err) {
-      // --- NETWORK ERROR (500 or Server Offline) ---
-      setError('Cannot connect to server. Ensure your backend is running on port 5000.');
-      console.error("Login Error:", err);
+      // Network or Server Error
+      setGlobalError(err.message || 'Cannot connect to server.');
     } finally {
-      setIsLoading(false); // Hide spinner
+      setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-hidden font-sans">
       {/* Background Decor */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl"></div>
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
       
       <Card className="w-full max-w-md relative z-10 bg-gray-950 border-gray-800">
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-indigo-600 rounded-xl mx-auto flex items-center justify-center mb-4">
+        
+        {/* Back Button */}
+        <button 
+          onClick={onBack}
+          className="absolute top-4 left-4 p-2 text-gray-500 hover:text-white hover:bg-white/10 rounded-full transition-all"
+          type="button"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+
+        <div className="text-center mb-8 mt-4">
+          <div className="w-12 h-12 bg-indigo-600 rounded-xl mx-auto flex items-center justify-center mb-4 shadow-lg shadow-indigo-500/20">
             <Bot className="text-white w-7 h-7" />
           </div>
           <h2 className="text-2xl font-bold text-white">Welcome Back</h2>
+          <p className="text-gray-400 text-sm mt-2">Log in to manage your AI workforce.</p>
         </div>
 
-        {/* Error Message Alert */}
-        {error && (
-          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center gap-2 text-red-400 text-sm animate-in fade-in">
-            <AlertCircle className="w-4 h-4" />
-            {error}
+        {/* Global Error Banner (for generic failures like Network Error) */}
+        {globalError && (
+          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center gap-3 text-red-400 text-sm animate-in fade-in slide-in-from-top-2">
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <span className="font-medium">{globalError}</span>
           </div>
         )}
 
-        <form className="space-y-4" onSubmit={handleLogin}>
+        <form className="space-y-5" onSubmit={handleLogin}>
 
-          {/* Name Input */}
-          <InputGroup 
-            label="Name" 
-            type="name" 
-            placeholder="Full Name" 
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-
-          {/* Email Input */}
-          <InputGroup 
+          {/* 5. Use Professional Input Components */}
+          <Input 
+            id="email"
             label="Work Email" 
             placeholder="name@company.com" 
             type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={formData.email}
+            onChange={handleChange}
+            error={fieldErrors.email} // <--- Triggers red border & text
             required
           />
           
-          {/* Password Input */}
-          <InputGroup 
+          <Input 
+            id="password"
             label="Password" 
             type="password" 
             placeholder="••••••••" 
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            value={formData.password}
+            onChange={handleChange}
+            error={fieldErrors.password} // <--- Triggers red border & text
             required
           />
 
           <Button 
             type="submit" 
-            className="w-full mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full mt-2"
             disabled={isLoading}
           >
             {isLoading ? (
-              <><Loader2 className="w-4 h-4 animate-spin" /> Authenticating...</>
+              <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Authenticating...</>
             ) : (
               'Log In to Dashboard'
             )}
           </Button>
           
-          <button 
-            type="button" 
-            onClick={onBack} 
-            className="w-full text-center text-xs text-gray-600 mt-4 hover:text-white"
-          >
-            ← Back to Landing
-          </button>
+          <div className="text-center pt-2">
+            <button 
+              type="button" 
+              onClick={onBack} 
+              className="text-sm text-gray-500 hover:text-white transition-colors"
+            >
+              Cancel and go back
+            </button>
+          </div>
         </form>
       </Card>
     </div>
