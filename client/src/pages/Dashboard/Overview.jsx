@@ -9,6 +9,7 @@ import {
   PieChart, Pie, Cell
 } from 'recharts';
 import Card from '../../components/ui/Card';
+import { apiFetch } from '../../utils/api';
 
 const PLATFORM_COLORS = {
   WhatsApp: '#22c55e', 
@@ -27,7 +28,7 @@ const OverviewPage = () => {
       setLoading(true); 
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`/api/client/overview?range=${timeRange}`, {
+        const res = await apiFetch(`/api/client/overview?range=${timeRange}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         

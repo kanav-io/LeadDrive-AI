@@ -6,6 +6,8 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input'; 
 import { extractValidationErrors } from '../utils/formUtils';
 
+import { apiFetch } from '../utils/api';
+
 const SignUpPage = ({ onNavigateToLogin, onBack }) => {
   const [formData, setFormData] = useState({ name: '', email: '', password: '' });
   const [isLoading, setIsLoading] = useState(false);
@@ -35,7 +37,7 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
     setFieldErrors({}); // Clear previous errors
 
     try {
-      const response = await fetch('/api/auth/signup', { 
+      const response = await apiFetch('/api/auth/signup', { 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),

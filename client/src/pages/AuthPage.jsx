@@ -5,6 +5,7 @@ import Button from '../components/ui/Button';
 // 1. Import Professional Tools
 import Input from '../components/ui/Input'; 
 import { extractValidationErrors } from '../utils/formUtils';
+import { apiFetch } from '../utils/api';
 
 const AuthPage = ({ onLoginSuccess, onBack }) => {
   // 2. Standardize State (Email & Password only - Name is not needed for Login)
@@ -35,7 +36,7 @@ const AuthPage = ({ onLoginSuccess, onBack }) => {
     setFieldErrors({}); // Clear previous errors
 
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),

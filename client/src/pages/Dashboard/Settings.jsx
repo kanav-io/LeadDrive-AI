@@ -8,6 +8,7 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input'; // Professional Input
 import { extractValidationErrors } from '../../utils/formUtils'; // Error Parser
+import { apiFetch } from '../../utils/api';
 
 // --- LOCAL TEXTAREA COMPONENT ---
 const TextArea = ({ label, error, required, className = "", ...props }) => (
@@ -84,7 +85,7 @@ const SettingsPage = () => {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem('token');
-        const response = await fetch('/api/client/settings', {
+        const response = await apiFetch('/api/client/settings', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         
@@ -129,7 +130,7 @@ const SettingsPage = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('/api/client/settings', {
+      const response = await apiFetch('/api/client/settings', {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,

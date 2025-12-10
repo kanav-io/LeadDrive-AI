@@ -12,6 +12,7 @@ import Badge from '../../components/ui/Badge';
 import Input from '../../components/ui/Input';
 import { extractValidationErrors } from '../../utils/formUtils';
 import { SUPPORTED_PLATFORMS, DEFAULT_PLATFORM } from '../../../../shared/src/constants';
+import { apiFetch } from '../../utils/api';
 
 // --- HELPER: Format Time ---
 const formatTimeAgo = (dateString) => {
@@ -84,7 +85,7 @@ const ImportModal = ({ onClose, onSuccess }) => {
 
         try {
           const token = localStorage.getItem('token');
-          const res = await fetch('/api/client/leads/bulk', {
+          const res = await apiFetch('/api/client/leads/bulk', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
             body: JSON.stringify(formattedData)

@@ -20,6 +20,8 @@ import {
   Star
 } from 'lucide-react';
 
+import { apiFetch } from '../utils/api';
+
 /* --- UI Components --- */
 
 const Button = ({ children, variant = 'primary', className = '', onClick, ...props }) => {

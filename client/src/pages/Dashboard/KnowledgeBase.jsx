@@ -7,6 +7,7 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import { extractValidationErrors } from '../../utils/formUtils';
+import { apiFetch } from '../../utils/api';
 
 // --- LOCAL TEXTAREA COMPONENT ---
 // Reuses the exact same styles/logic as Input for consistency
@@ -79,7 +80,7 @@ const KnowledgeBasePage = () => {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem('token');
-        const response = await fetch('/api/client/knowledgebase', {
+        const response = await apiFetch('/api/client/knowledgebase', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
 
@@ -124,7 +125,7 @@ const KnowledgeBasePage = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('/api/client/knowledgebase', {
+      const response = await apiFetch('/api/client/knowledgebase', {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,

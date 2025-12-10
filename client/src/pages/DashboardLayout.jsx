@@ -9,6 +9,8 @@ import LeadDataPage from '../pages/Dashboard/LeadData';
 import KnowledgeBasePage from '../pages/Dashboard/KnowledgeBase';
 import SettingsPage from '../pages/Dashboard/Settings';
 
+import { apiFetch } from '../utils/api';
+
 const DashboardLayout = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState('overview');
   const [showProfile, setShowProfile] = useState(false);
@@ -27,8 +29,8 @@ const DashboardLayout = ({ onLogout }) => {
         const headers = { 'Authorization': `Bearer ${token}` };
 
         const [settingsRes, kbRes] = await Promise.all([
-          fetch('/api/client/settings', { headers }),
-          fetch('/api/client/knowledgebase', { headers })
+          apiFetch('/api/client/settings', { headers }),
+          apiFetch('/api/client/knowledgebase', { headers })
         ]);
 
         // A. CHECK SETTINGS (Strict)
