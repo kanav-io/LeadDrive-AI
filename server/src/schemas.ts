@@ -1,70 +1,117 @@
 import { z } from 'zod';
-import { SUPPORTED_PLATFORMS, DEFAULT_PLATFORM } from '../../shared/src/constants'
+import { SUPPORTED_PLATFORMS, DEFAULT_PLATFORM } from '../../shared/src/constants';
+
+const MAX_TEXT_LENGTH = 1000;
+const MAX_LONG_TEXT_LENGTH = 3000;
+const PASSWORD_MIN_LENGTH = 8;
 
 export const LoginSchema = z.object({
-  name: z.string(),
-  email: z.string().email(),
-  password: z.string().min(6)
+  email: z.string().trim().email("Please enter a valid email address"),
+  password: z.string().min(PASSWORD_MIN_LENGTH, "Password must be at least 8 characters")
 });
 
 export const SignupSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
-  name: z.string()
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+  email: z.string().trim().email("Please enter a valid email address"),
+  password: z.string().min(PASSWORD_MIN_LENGTH, "Password must be at least 8 characters"),
 });
 
 export const CompanyDetailsSchema = z.object({
-  companyName: z.string().min(1).optional(),
-  industry: z.string().min(1).optional(),
-  missionStatement: z.string().min(1).optional(),
-  targetAudience: z.string().min(1).optional(),
-  brandTone: z.string().min(1).optional()
+  companyName: z.string().trim().min(1, "Company Name is required").max(100),
+  industry: z.string().trim().min(1, "Industry is required").max(100),
+  missionStatement: z.string().trim().max(MAX_TEXT_LENGTH).optional(),
+  uniqueSellingPoint: z.string().trim().max(MAX_TEXT_LENGTH)
+    .describe("What makes you different from competitors?").optional(),
+
+  website: z.string().trim().url("Must be a valid URL (e.g. https://example.com)").optional().or(z.literal('')),
+  contactEmail: z.string().trim().email("Invalid contact email").optional().or(z.literal('')),
+  contactPhone: z.string().trim().max(20).optional(),
+  operatingHours: z.string().trim().max(100).describe("e.g. 9am-5pm EST").optional(),
+  
+  targetAudience: z.string().trim().max(MAX_TEXT_LENGTH).describe("Who is your ideal customer?").optional(),
+  brandTone: z.string().trim().max(100).describe("e.g. Professional, Witty, Empathetic").optional(),
 });
 
 export const ProductDetailsSchema = z.object({
-  productName: z.string().min(1).optional(),
-  pricingModel: z.string().min(1).optional(),
-  keyFeatures: z.string().min(1).optional(),
-  competitors: z.string().min(1).optional(),
-  objections: z.string().min(1).optional()
+  productName: z.string().trim().min(1, "Product Name is required").max(100),
+  
+  description: z.string().trim().max(MAX_LONG_TEXT_LENGTH).describe("Elevator pitch").optional(),
+  painPoints: z.string().trim().max(MAX_LONG_TEXT_LENGTH).describe("Problems solved").optional(),
+  keyFeatures: z.string().trim().max(MAX_LONG_TEXT_LENGTH).describe("Technical capabilities").optional(),
+  
+  pricingModel: z.string().trim().min(1, "Pricing Model is required (e.g. SaaS, Flat Fee)").max(MAX_TEXT_LENGTH),
+  pricingTiers: z.string().trim().max(MAX_LONG_TEXT_LENGTH).describe("Details on plans").optional(),
+  activeOffers: z.string().trim().max(MAX_TEXT_LENGTH).describe("Discounts/Promos").optional(),
+  
+  competitors: z.string().trim().max(MAX_TEXT_LENGTH).describe("Competitor names").optional(),
+  objections: z.string().trim().max(MAX_LONG_TEXT_LENGTH).describe("Common objections & rebuttals").optional(),
+
+  guaranteePolicy: z.string().trim().max(MAX_TEXT_LENGTH).describe("Refunds/Trials").optional(),
+  caseStudies: z.string().trim().max(MAX_LONG_TEXT_LENGTH).describe("Success stories").optional(),
 });
 
 export const KnowledgebasePayload = z.object({
-  companyDetails: CompanyDetailsSchema.optional(),
-  productDetails: ProductDetailsSchema.optional()
+  companyDetails: CompanyDetailsSchema,
+  productDetails: ProductDetailsSchema
 });
 
 const AgentConfigSchema = z.object({
-  botName: z.string().optional().or(z.literal('')),
-  language: z.string().default('en-US'),
-  greeting: z.string().optional().or(z.literal('')),
-  tone: z.string().default('Professional'),
-  emojiUsage: z.string().default('Minimal'),
-  responseLength: z.string().default('Concise'),
-  typingDelay: z.coerce.number().default(2),
+  botName: z.string().trim().min(1, "Bot Name cannot be empty").default('Agent'),
+  language: z.string().trim().default('en-US'),
+  greeting: z.string().trim().max(500, "Greeting too long").optional(),
+  
+  tone: z.enum(['Professional', 'Friendly', 'Urgent', 'Witty']).default('Professional'),
+  emojiUsage: z.enum(['None', 'Minimal', 'Moderate', 'Heavy']).default('Minimal'),
+  responseLength: z.enum(['Concise', 'Moderate', 'Detailed']).default('Concise'),
+  
+  typingDelay: z.coerce.number().min(0).max(10).default(2),
 });
 
 const IntegrationsSchema = z.object({
-  twilioAccountSid: z.string().optional().or(z.literal('')),
-  twilioAuthToken: z.string().optional().or(z.literal('')),
-  twilioPhoneNumber: z.string().optional().or(z.literal('')),
-  telegramBotToken: z.string().optional().or(z.literal('')),
-  emailProvider: z.string().default('smtp'),
-  smtpHost: z.string().optional().or(z.literal('')),
-  smtpPort: z.coerce.number().optional().default(587),
-  smtpUser: z.string().optional().or(z.literal('')),
-  smtpPass: z.string().optional().or(z.literal('')),
+  twilioAccountSid: z.string().trim().optional().or(z.literal('')),
+  twilioAuthToken: z.string().trim().optional().or(z.literal('')),
+  twilioPhoneNumber: z.string().trim().optional().or(z.literal('')),
+  
+  telegramBotToken: z.string().trim().optional().or(z.literal('')),
+  
+  emailProvider: z.enum(['smtp', 'resend', 'sendgrid']).default('smtp'),
+  smtpHost: z.string().trim().optional().or(z.literal('')),
+  smtpPort: z.coerce.number().min(1).max(65535).default(587),
+  smtpUser: z.string().trim().optional().or(z.literal('')),
+  smtpPass: z.string().trim().optional().or(z.literal('')),
+})
+.superRefine((data, ctx) => {
+  const hasSid = data.twilioAccountSid && data.twilioAccountSid.length > 0;
+  const hasToken = data.twilioAuthToken && data.twilioAuthToken.length > 0;
+  const hasNumber = data.twilioPhoneNumber && data.twilioPhoneNumber.length > 0;
+
+  if (hasSid || hasToken || hasNumber) {
+    if (!hasSid) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Account SID is required", path: ["twilioAccountSid"] });
+    if (!hasToken) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Auth Token is required", path: ["twilioAuthToken"] });
+    if (!hasNumber) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "From Number is required", path: ["twilioPhoneNumber"] });
+  }
+
+  const hasHost = data.smtpHost && data.smtpHost.length > 0;
+  const hasUser = data.smtpUser && data.smtpUser.length > 0;
+  const hasPass = data.smtpPass && data.smtpPass.length > 0;
+
+  if (hasHost || hasUser || hasPass) {
+    if (!hasHost) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "SMTP Host is required", path: ["smtpHost"] });
+    if (!hasUser) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "SMTP Username is required", path: ["smtpUser"] });
+    if (!hasPass) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "SMTP Password is required", path: ["smtpPass"] });
+  }
 });
 
 const ProfileUpdateSchema = z.object({
-  fullName: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email"),
-
-  phoneNumber: z.string().optional().or(z.literal('')),
-  jobTitle: z.string().optional().or(z.literal('')),
-  companyName: z.string().optional().or(z.literal('')),
-  website: z.string().optional().or(z.literal('')),
-  location: z.string().optional().or(z.literal('')),
+  fullName: z.string().trim().min(1, "Name is required").max(100),
+  email: z.string().trim().email("Invalid email address"),
+  
+  companyName: z.string().trim().min(1, "Company Name is required").max(100),
+  website: z.string().trim().url("Valid Website URL is required").min(1).optional().or(z.literal('')),
+  
+  phoneNumber: z.string().trim().max(20).optional().or(z.literal('')),
+  jobTitle: z.string().trim().max(100).optional().or(z.literal('')),
+  location: z.string().trim().max(100).optional().or(z.literal('')),
 });
 
 export const SettingsPayload = z.object({
@@ -73,17 +120,28 @@ export const SettingsPayload = z.object({
   profile: ProfileUpdateSchema,
 });
 
-export const LeadInputSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email format").optional().or(z.literal('')),
-  phone: z.string().optional().or(z.literal('')),
-  platform: z.enum(SUPPORTED_PLATFORMS).optional().default(DEFAULT_PLATFORM),
+// 1. BASE OBJECT (Exported so Backend can use .partial())
+export const LeadInputBase = z.object({
+  name: z.string().trim().min(1, "Name is required").max(100),
+  email: z.string().trim().email("Invalid email format").optional().or(z.literal('')),
+  phone: z.string().trim().min(5, "Phone number too short").optional().or(z.literal('')),
+  platform: z.enum([...SUPPORTED_PLATFORMS] as [string, ...string[]]).optional().default(DEFAULT_PLATFORM),
+});
+
+// 2. REFINED SCHEMA (For strict creation/import)
+export const LeadInputSchema = LeadInputBase.refine((data) => {
+  const hasEmail = data.email && data.email.length > 0;
+  const hasPhone = data.phone && data.phone.length > 0;
+  return hasEmail || hasPhone;
+}, {
+  message: "Lead must have either an Email or a Phone Number",
+  path: ["email"]
 });
 
 export const BulkImportSchema = z.array(LeadInputSchema);
 
 export const SendMessageSchema = z.object({
-  text: z.string().min(1, "Message text is required"),
+  text: z.string().trim().min(1, "Message text is required").max(2000, "Message too long"),
 });
 
 export type LoginDto = z.infer<typeof LoginSchema>;

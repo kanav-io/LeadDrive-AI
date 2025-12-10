@@ -1,13 +1,28 @@
 import { FastifyPluginAsync } from 'fastify';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, and } from 'drizzle-orm';
 import { leads, messages, type Lead, type Message } from '../db/schema';
+// IMPORT FIX: We import both the Schema (for creation) and Base (for editing)
+import { LeadInputSchema, LeadInputBase } from '../schemas'; 
 import { DEFAULT_PLATFORM } from '../../../shared/src/constants';
 import { z } from 'zod';
 
 const leadsRoutes: FastifyPluginAsync = async (server) => {
+  // Security Hook
   server.addHook('preHandler', server.authenticate);
 
+  // Helper: Get Client ID
   function getClientId(req: any) { return Number(req.user.userId); }
+
+  // Helper: Smart Platform Detection
+  function determinePlatform(data: any): string {
+    if (data.platform && data.platform !== DEFAULT_PLATFORM) return data.platform;
+    if (data.phone && data.phone.length > 0) return 'whatsapp'; 
+    if (data.email && data.email.length > 0) return 'email';    
+    return DEFAULT_PLATFORM; 
+  }
+
+  // Helper: Type Definition for Bulk Insert
+  type LeadInsert = typeof leads.$inferInsert;
 
   // ----------------------------------------------------------------
   // 1. GET ALL LEADS
@@ -50,39 +65,17 @@ const leadsRoutes: FastifyPluginAsync = async (server) => {
   });
 
   // ----------------------------------------------------------------
-  // 2. VALIDATION SCHEMA
-  // ----------------------------------------------------------------
-  const LeadInputSchema = z.object({
-    name: z.string().min(1, "Name is required"),
-    email: z.string().email().optional().or(z.literal('')),
-    phone: z.string().optional().or(z.literal('')),
-    platform: z.enum(['whatsapp', 'email', 'sms', 'telegram']).optional(), // No default here!
-  });
-
-  // Helper function for Smart Platform Logic
-  function determinePlatform(input: z.infer<typeof LeadInputSchema>): string {
-    if (input.platform) return input.platform;
-  
-    // Basic logic: Phone -> WhatsApp, Email -> Email
-    if (input.phone && input.phone.length > 0) return 'whatsapp'; 
-    if (input.email && input.email.length > 0) return 'email';    
-  
-    return DEFAULT_PLATFORM; // Fallback to 'whatsapp'
-  }
-
-  // ----------------------------------------------------------------
-  // 3. ADD SINGLE LEAD (Manual)
+  // 2. ADD SINGLE LEAD (Manual)
   // ----------------------------------------------------------------
   server.post('/', async (req, reply) => {
     const clientId = getClientId(req);
+    
+    // Strict Validation: Uses LeadInputSchema (enforces Email OR Phone)
     const parsed = LeadInputSchema.safeParse(req.body);
     
     if (!parsed.success) {
       return reply.code(400).send({ error: 'Invalid Input', details: parsed.error.format() });
     }
-
-    // APPLY SMART LOGIC HERE
-    const finalPlatform = determinePlatform(parsed.data);
 
     try {
       const lastLead = await server.db
@@ -98,7 +91,7 @@ const leadsRoutes: FastifyPluginAsync = async (server) => {
         leadSerial: nextSerial,
         leadName: parsed.data.name,
         status: 'New',
-        platform: finalPlatform, // <--- Using the calculated platform
+        platform: determinePlatform(parsed.data),
         leadContact: {
           email: parsed.data.email,
           phone: parsed.data.phone
@@ -113,22 +106,20 @@ const leadsRoutes: FastifyPluginAsync = async (server) => {
   });
 
   // ----------------------------------------------------------------
-  // 4. BULK IMPORT
+  // 3. BULK IMPORT (Partial Success Logic)
   // ----------------------------------------------------------------
-  const BulkImportSchema = z.array(LeadInputSchema);
-
   server.post('/bulk', async (req, reply) => {
     const clientId = getClientId(req);
-    const parsed = BulkImportSchema.safeParse(req.body);
+    const rawData = req.body as any[]; 
 
-    if (!parsed.success) {
-      return reply.code(400).send({ error: 'Invalid CSV Data', details: parsed.error.format() });
+    if (!Array.isArray(rawData)) {
+      return reply.code(400).send({ error: "Invalid format. Expected a JSON array." });
     }
 
-    const newLeadsData = parsed.data;
-    if (newLeadsData.length === 0) return reply.send({ success: true, count: 0 });
-
     try {
+      const validLeads: LeadInsert[] = []; 
+      const failedRows: { row: number; error: string }[] = [];
+
       const lastLead = await server.db
         .select({ serial: leads.leadSerial })
         .from(leads)
@@ -138,23 +129,41 @@ const leadsRoutes: FastifyPluginAsync = async (server) => {
       
       let currentSerial = (lastLead[0]?.serial || 0);
 
-      const leadsToInsert = newLeadsData.map((item) => {
-        currentSerial++;
-        return {
-          clientId,
-          leadSerial: currentSerial,
-          leadName: item.name,
-          status: 'New',
-          platform: determinePlatform(item), // <--- Smart logic applied per row
-          leadContact: {
-            email: item.email,
-            phone: item.phone
-          }
-        };
-      });
+      for (const [index, row] of rawData.entries()) {
+        // Strict Validation per row
+        const parsed = LeadInputSchema.safeParse(row);
 
-      await server.db.insert(leads).values(leadsToInsert);
-      return reply.send({ success: true, count: leadsToInsert.length });
+        if (!parsed.success) {
+          failedRows.push({ 
+            row: index + 1, 
+            error: "Missing required fields (Name or Contact Info)" 
+          });
+        } else {
+          currentSerial++;
+          validLeads.push({
+            clientId,
+            leadSerial: currentSerial,
+            leadName: parsed.data.name,
+            status: 'New',
+            platform: determinePlatform(parsed.data),
+            leadContact: {
+              email: parsed.data.email || '', 
+              phone: parsed.data.phone || ''
+            }
+          });
+        }
+      }
+
+      if (validLeads.length > 0) {
+        await server.db.insert(leads).values(validLeads);
+      }
+
+      return reply.send({ 
+        success: true, 
+        imported: validLeads.length, 
+        failed: failedRows.length,
+        errors: failedRows 
+      });
 
     } catch (err) {
       server.log.error(err);
@@ -163,7 +172,93 @@ const leadsRoutes: FastifyPluginAsync = async (server) => {
   });
 
   // ----------------------------------------------------------------
-  // 5. GET MESSAGES
+  // 4. EDIT LEAD (PUT)
+  // ----------------------------------------------------------------
+  server.put('/:id', async (req, reply) => {
+    const clientId = getClientId(req);
+    const leadId = Number((req.params as any).id);
+    
+    // FIX: Use LeadInputBase instead of LeadInputSchema
+    // This allows us to use .partial() so users can update just the Name
+    const UpdateSchema = LeadInputBase.partial().extend({
+      status: z.enum(['New', 'Contacted', 'Responded', 'Qualified', 'Closed']).optional()
+    });
+
+    const parsed = UpdateSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'Invalid Input', details: parsed.error.format() });
+    }
+
+    try {
+      // Check ownership
+      const existing = await server.db
+        .select()
+        .from(leads)
+        .where(and(eq(leads.id, leadId), eq(leads.clientId, clientId)))
+        .limit(1);
+
+      if (!existing.length) return reply.code(404).send({ error: 'Lead not found' });
+
+      // Determine Platform Update
+      let newPlatform = existing[0].platform;
+      if (parsed.data.platform) {
+        newPlatform = parsed.data.platform;
+      } else if (parsed.data.phone || parsed.data.email) {
+         // Re-run detection if contact info changed
+         newPlatform = determinePlatform({ ...parsed.data });
+      }
+
+      await server.db.update(leads)
+        .set({
+          leadName: parsed.data.name,
+          status: parsed.data.status,
+          platform: newPlatform,
+          leadContact: {
+            // Keep existing info if not provided in update
+            email: parsed.data.email ?? (existing[0].leadContact as any).email,
+            phone: parsed.data.phone ?? (existing[0].leadContact as any).phone
+          }
+        })
+        .where(eq(leads.id, leadId));
+
+      return reply.send({ success: true });
+    } catch (err) {
+      server.log.error(err);
+      return reply.code(500).send({ error: 'Failed to update lead' });
+    }
+  });
+
+  // ----------------------------------------------------------------
+  // 5. DELETE LEAD
+  // ----------------------------------------------------------------
+  server.delete('/:id', async (req, reply) => {
+    const clientId = getClientId(req);
+    const leadId = Number((req.params as any).id);
+
+    try {
+      const existing = await server.db
+        .select()
+        .from(leads)
+        .where(and(eq(leads.id, leadId), eq(leads.clientId, clientId)))
+        .limit(1);
+
+      if (!existing.length) return reply.code(404).send({ error: 'Lead not found' });
+
+      // Cascade Delete Messages first
+      await server.db.delete(messages).where(eq(messages.leadId, leadId));
+      // Then Delete Lead
+      await server.db.delete(leads).where(eq(leads.id, leadId));
+
+      return reply.send({ success: true });
+    } catch (err) {
+      server.log.error(err);
+      return reply.code(500).send({ error: 'Failed to delete lead' });
+    }
+  });
+
+  // ----------------------------------------------------------------
+  // 6. GET MESSAGES (Chat History)
   // ----------------------------------------------------------------
   server.get('/:id/messages', async (req: any, reply) => {
     try {
@@ -190,7 +285,7 @@ const leadsRoutes: FastifyPluginAsync = async (server) => {
   });
 
   // ----------------------------------------------------------------
-  // 6. SEND MESSAGE
+  // 7. SEND MESSAGE
   // ----------------------------------------------------------------
   const SendMessageSchema = z.object({
     text: z.string().min(1, "Message text is required"),
@@ -214,7 +309,7 @@ const leadsRoutes: FastifyPluginAsync = async (server) => {
       const lead = leadRows[0];
       const targetPlatform = lead.platform; 
 
-      // TODO: Actual Sending Logic Here (Twilio/SendGrid)
+      // Note: This is where you would call Twilio/SendGrid API Integration
 
       const lastMsg = await server.db
         .select({ seq: messages.seq })

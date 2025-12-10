@@ -60,8 +60,8 @@ export async function closeDb() {
 
 /* --------- Internal: ensure tables exist (simple bootstrap) --------- */
 async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
-  // 1. clients table
-
+  
+  // 1. CLIENTS TABLE
   await sql`
     CREATE TABLE IF NOT EXISTS clients (
       id SERIAL PRIMARY KEY,
@@ -74,68 +74,40 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
       agent_config JSONB,
       profile JSONB,
       integrations JSONB,
-      CONSTRAINT uniq_client_email_name UNIQUE (email, name)
+      CONSTRAINT uniq_client_email UNIQUE (email)
     );
   `;
 
-
-  // 2. leads table
+  // 2. LEADS TABLE
   await sql`
     CREATE TABLE IF NOT EXISTS leads (
       id SERIAL PRIMARY KEY,
-      client_id INTEGER NOT NULL REFERENCES clients(id),
+      client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
       lead_serial INTEGER NOT NULL,
       lead_name TEXT NOT NULL,
       lead_contact JSONB,
       platform VARCHAR(20) NOT NULL DEFAULT 'whatsapp',
       status TEXT DEFAULT 'new',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE (client_id, lead_serial) 
+      CONSTRAINT uniq_client_serial UNIQUE (client_id, lead_serial) 
     );
   `;
 
-  // 3. messages table
+  // 3. MESSAGES TABLE
   await sql`
     CREATE TABLE IF NOT EXISTS messages (
       id SERIAL PRIMARY KEY,
-      lead_id INTEGER NOT NULL REFERENCES leads(id),
+      lead_id INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
       seq INTEGER NOT NULL,
       role TEXT NOT NULL,
       platform VARCHAR(20) NOT NULL,
       content TEXT,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE (lead_id, seq)
+      CONSTRAINT uniq_lead_seq UNIQUE (lead_id, seq)
     );
   `;
 
-  // 4. Foreign Keys
-  await sql`
-    DO $do$ BEGIN
-      IF NOT EXISTS (
-        SELECT 1
-        FROM information_schema.table_constraints tc
-        WHERE tc.constraint_type = 'FOREIGN KEY'
-          AND tc.constraint_name = 'fk_leads_client'
-      ) THEN
-        ALTER TABLE leads
-          ADD CONSTRAINT fk_leads_client
-          FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE CASCADE;
-      END IF;
-
-      IF NOT EXISTS (
-        SELECT 1
-        FROM information_schema.table_constraints tc
-        WHERE tc.constraint_type = 'FOREIGN KEY'
-          AND tc.constraint_name = 'fk_messages_lead'
-      ) THEN
-        ALTER TABLE messages
-          ADD CONSTRAINT fk_messages_lead
-          FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE;
-      END IF;
-    END $do$;
-  `;
-
-  // 5. Indexes
+  // 4. INDEXES
   await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_id ON leads(client_id);`;
   await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_serial ON leads(client_id, lead_serial DESC);`; 
   await sql`CREATE INDEX IF NOT EXISTS idx_messages_lead_seq ON messages(lead_id, seq DESC);`;

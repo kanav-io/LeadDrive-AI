@@ -13,11 +13,12 @@ import type { InferSelectModel, InferInsertModel } from 'drizzle-orm';
 
 /**
  * Clients table
- * Constraint: Unique combination of (email, name)
  */
 export const clients = pgTable('clients', {
   id: serial('id').primaryKey(),
-  email: text('email').notNull(),
+
+  email: text('email').notNull().unique(), 
+  
   name: text('name').notNull(),
   passwordHash: text('password_hash').notNull(),
   createdAt: timestamp('created_at').defaultNow(),
@@ -26,11 +27,8 @@ export const clients = pgTable('clients', {
   agentConfig: jsonb('agent_config').$type<Record<string, unknown> | null>(), 
   profile: jsonb('profile').$type<Record<string, unknown> | null>(),
   integrations: jsonb('integrations').$type<Record<string, unknown> | null>()
-}, (table) => {
-  return {
-    uniqueEmailName: unique('uniq_client_email_name').on(table.email, table.name),
-  };
-});
+}); 
+
 
 /**
  * Leads table.

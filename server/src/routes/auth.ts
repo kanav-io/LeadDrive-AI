@@ -1,101 +1,112 @@
 import { FastifyPluginAsync } from 'fastify';
+import { eq } from 'drizzle-orm';
 import bcrypt from 'bcrypt';
-import { SignupSchema, LoginSchema } from '../schemas';
-import { eq, and } from 'drizzle-orm'; 
-import { clients } from '../db/schema'; 
-
-const SALT_ROUNDS = 10;
+import { clients } from '../db/schema';
+import { LoginSchema, SignupSchema } from '../schemas';
 
 const authRoutes: FastifyPluginAsync = async (server) => {
-  const db = server.db;
 
-  if (!db) {
-    server.log.error('DB instance not found on server');
-    throw new Error('DB client not initialized');
-  }
-
-  // --- SIGNUP ROUTE ---
+  // ----------------------------------------------------------------
+  // POST /api/auth/signup
+  // ----------------------------------------------------------------
   server.post('/signup', async (req, reply) => {
+    // 1. Validate Input
     const parsed = SignupSchema.safeParse(req.body);
+    
     if (!parsed.success) {
-      return reply.status(400).send({ error: parsed.error.errors });
+      return reply.code(400).send({ 
+        error: 'Invalid Input', 
+        details: parsed.error.format() 
+      });
     }
 
     const { email, password, name } = parsed.data;
-    console.log(parsed.data)
-    // Check existing by (email + name) uniqueness
-    const existingUsers = await db
-      .select({ id: clients.id })
-      .from(clients)
-      .where(and(
-        eq(clients.email, email),
-        eq(clients.name, name)
-      ))
-      .limit(1);
 
-    if (existingUsers.length > 0) {
-      return reply.status(400).send({ error: 'Client already exists with that email and name' });
+    try {
+      // 2. Check if user exists
+      const existingUser = await server.db
+        .select()
+        .from(clients)
+        .where(eq(clients.email, email));
+
+      if (existingUser.length > 0) {
+        return reply.code(409).send({ error: 'Email already exists' });
+      }
+
+      // 3. Hash Password
+      const hashedPassword = await bcrypt.hash(password, 10);
+      
+      // 4. Create User (FIXED: Changed 'fullName' to 'name')
+      const newUser = await server.db.insert(clients).values({
+        email,
+        passwordHash: hashedPassword,
+        name: name, // <--- THIS WAS THE FIX (Matched to DB column)
+        companyDetails: {},
+        productDetails: {}
+      }).returning();
+
+      // 5. Generate Token
+      const token = server.jwt.sign({ 
+        userId: newUser[0].id, 
+        email: newUser[0].email 
+      });
+
+      // Use 'name' here too to match your schema
+      return reply.code(201).send({ token, user: { name: newUser[0].name, email: newUser[0].email } });
+
+    } catch (err) {
+      server.log.error(err);
+      return reply.code(500).send({ error: 'Signup failed' });
     }
-
-    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-
-    // Insert only the basic details
-    const inserted = await db.insert(clients).values({
-      email,
-      name,
-      passwordHash: passwordHash, 
-    }).returning({
-      id: clients.id,
-      email: clients.email,
-      name: clients.name,
-      createdAt: clients.createdAt
-    });
-
-    const newClient = inserted[0];
-    const token = server.jwt.sign({ userId: newClient.id, email: newClient.email });
-
-    return reply.status(201).send({ token, client: newClient });
   });
 
-  // --- LOGIN ROUTE ---
+  // ----------------------------------------------------------------
+  // POST /api/auth/login
+  // ----------------------------------------------------------------
   server.post('/login', async (req, reply) => {
+    // 1. Validate Input
     const parsed = LoginSchema.safeParse(req.body);
+
     if (!parsed.success) {
-      return reply.status(400).send({ error: parsed.error.errors });
+      return reply.code(400).send({ 
+        error: 'Invalid Input', 
+        details: parsed.error.format() 
+      });
     }
 
-    const { email, password, name } = parsed.data;
-    const rows = await db
-      .select()
-      .from(clients)
-      .where(and(
-        eq(clients.email, email),
-        eq(clients.name, name)
-      ))
-      .limit(1);
+    const { email, password } = parsed.data;
 
-    if (rows.length === 0) {
-      return reply.status(401).send({ error: 'Invalid credentials' });
+    try {
+      // 2. Find User
+      const users = await server.db
+        .select()
+        .from(clients)
+        .where(eq(clients.email, email));
+
+      const user = users[0];
+
+      if (!user || !user.passwordHash) {
+        return reply.code(401).send({ error: 'Invalid email or password' });
+      }
+
+      // 3. Verify Password
+      const validPassword = await bcrypt.compare(password, user.passwordHash);
+      if (!validPassword) {
+        return reply.code(401).send({ error: 'Invalid email or password' });
+      }
+
+      // 4. Generate Token
+      const token = server.jwt.sign({ 
+        userId: user.id, 
+        email: user.email 
+      });
+
+      return reply.send({ token, user: { name: user.name, email: user.email } });
+
+    } catch (err) {
+      server.log.error(err);
+      return reply.code(500).send({ error: 'Login failed' });
     }
-
-    const client = rows[0];
-
-    // Verify Password
-    const match = await bcrypt.compare(password, client.passwordHash);
-    if (!match) {
-      return reply.status(401).send({ error: 'Invalid credentials' });
-    }
-
-    const token = server.jwt.sign({ userId: client.id, email: client.email });
-
-    return reply.send({ 
-      token, 
-      client: { 
-        id: client.id, 
-        email: client.email, 
-        name: client.name 
-      } 
-    });
   });
 };
 
