@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { 
   Save, User, MessageSquare, Clock, Globe, Smartphone, 
   Send, Mail, Loader2, Smile, Briefcase, MapPin, Link as LinkIcon,
-  AlertCircle, ThumbsUp, XCircle
+  AlertCircle, ThumbsUp, XCircle, ShieldAlert
 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input'; // Professional Input
-import { extractValidationErrors } from '../../utils/formUtils'; // Error Parser
+import Input from '../../components/ui/Input'; 
+import { extractValidationErrors } from '../../utils/formUtils'; 
 import { apiFetch } from '../../utils/api';
 
 // --- LOCAL TEXTAREA COMPONENT ---
@@ -45,8 +45,13 @@ const SettingsPage = () => {
   // Validation State
   const [fieldErrors, setFieldErrors] = useState({});
 
+  // Password Change State
+  const [passwords, setPasswords] = useState({ current: '', new: '' });
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState(null);
+
   const [formData, setFormData] = useState({
-    // 1. Agent Settings (All Optional / Defaults)
+    // 1. Agent Settings
     agentConfig: {
       botName: '',          
       language: 'en-US',    
@@ -56,7 +61,7 @@ const SettingsPage = () => {
       responseLength: 'Concise', 
       typingDelay: 2,            
     },
-    // 2. Connections (All Optional)
+    // 2. Connections
     integrations: {
       twilioAccountSid: '',
       twilioAuthToken: '',
@@ -68,7 +73,7 @@ const SettingsPage = () => {
       smtpUser: '',
       smtpPass: ''
     },
-    // 3. Profile (Name & Email are Required)
+    // 3. Profile
     profile: {
       fullName: '',
       email: '',
@@ -91,7 +96,6 @@ const SettingsPage = () => {
         
         if (response.ok) {
           const data = await response.json();
-          // Merge to ensure no undefined values
           setFormData(prev => ({
             agentConfig: { ...prev.agentConfig, ...(data.agentConfig || {}) },
             integrations: { ...prev.integrations, ...(data.integrations || {}) },
@@ -114,7 +118,6 @@ const SettingsPage = () => {
       [section]: { ...prev[section], [field]: value }
     }));
     
-    // Clear error for this field
     const errorKey = `${section}.${field}`;
     if (fieldErrors[errorKey]) {
       const newErrors = { ...fieldErrors };
@@ -126,7 +129,6 @@ const SettingsPage = () => {
   const handleSave = async () => {
     setSaving(true);
     setGlobalMessage(null);
-    // Note: We do NOT clear errors here to prevent "flickering"
 
     try {
       const token = localStorage.getItem('token');
@@ -152,8 +154,7 @@ const SettingsPage = () => {
         return;
       }
 
-      // Success
-      setFieldErrors({}); // Clear all errors
+      setFieldErrors({}); 
       setFormData(prev => ({
         agentConfig: { ...prev.agentConfig, ...(data.agentConfig || {}) },
         integrations: { ...prev.integrations, ...(data.integrations || {}) },
@@ -166,6 +167,49 @@ const SettingsPage = () => {
       setGlobalMessage({ type: 'error', text: error.message || 'Could not save settings' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  // New: Handle Password Change
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setPasswordLoading(true);
+    setPasswordMessage(null);
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await apiFetch('/api/auth/change-password', {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          currentPassword: passwords.current,
+          newPassword: passwords.new
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Check for Zod Validation Errors from Backend
+        if (response.status === 400 && data.details) {
+          const errors = extractValidationErrors(data);
+          // Get the first error message (e.g. "Password must be at least 8 characters")
+          const firstError = Object.values(errors)[0]; 
+          throw new Error(firstError || 'Invalid password data');
+        }
+        throw new Error(data.error || 'Failed to update password');
+      }
+
+      setPasswordMessage({ type: 'success', text: 'Password updated successfully!' });
+      setPasswords({ current: '', new: '' });
+      setTimeout(() => setPasswordMessage(null), 3000);
+    } catch (error) {
+      setPasswordMessage({ type: 'error', text: error.message });
+    } finally {
+      setPasswordLoading(false);
     }
   };
 
@@ -199,7 +243,7 @@ const SettingsPage = () => {
         {/* --- LEFT COLUMN (Agent & Connections) --- */}
         <div className="lg:col-span-2 space-y-8">
           
-          {/* 1. AGENT CONFIG (All Optional/Defaults) */}
+          {/* 1. AGENT CONFIG */}
           <Card>
             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
               <div className="p-2 bg-indigo-500/10 rounded-lg"><User className="w-5 h-5 text-indigo-400" /></div>
@@ -301,7 +345,7 @@ const SettingsPage = () => {
             </div>
           </Card>
 
-          {/* 2. INTEGRATIONS (All Optional) */}
+          {/* 2. INTEGRATIONS */}
           <Card>
             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
               <div className="p-2 bg-green-500/10 rounded-lg"><Globe className="w-5 h-5 text-green-400" /></div>
@@ -409,7 +453,7 @@ const SettingsPage = () => {
           </Card>
         </div>
 
-        {/* --- RIGHT COLUMN (Profile) --- */}
+        {/* --- RIGHT COLUMN (Profile & Security) --- */}
         <div className="space-y-6">
           
           <Card className="h-full">
@@ -430,7 +474,7 @@ const SettingsPage = () => {
                   value={formData.profile.fullName}
                   onChange={(e) => handleChange('profile', 'fullName', e.target.value)}
                   error={fieldErrors['profile.fullName']}
-                  required // <--- REQUIRED (Schema: min(1))
+                  required
                 />
                 <Input 
                   label="Job Title" 
@@ -451,7 +495,7 @@ const SettingsPage = () => {
                   value={formData.profile.email}
                   onChange={(e) => handleChange('profile', 'email', e.target.value)}
                   error={fieldErrors['profile.email']}
-                  required // <--- REQUIRED (Schema: email())
+                  required
                 />
                 <Input 
                   label="Phone Number" 
@@ -490,13 +534,65 @@ const SettingsPage = () => {
                   error={fieldErrors['profile.location']}
                 />
               </div>
-
             </div>
           </Card>
+
+          {/* --- SECURITY CARD (Change Password) --- */}
+          <Card className="border-red-500/20 bg-red-500/5">
+            <div className="flex items-center gap-3 mb-6 pb-4 border-b border-red-500/10">
+              <div className="p-2 bg-red-500/10 rounded-lg"><ShieldAlert className="w-5 h-5 text-red-400" /></div>
+              <div>
+                <h3 className="text-lg font-bold text-white">Security</h3>
+                <p className="text-xs text-red-400/70">Update your login credentials.</p>
+              </div>
+            </div>
+
+            <form onSubmit={handlePasswordChange} className="space-y-4">
+              <Input 
+                label="Current Password" 
+                type="password" 
+                placeholder="••••••••"
+                value={passwords.current}
+                onChange={e => setPasswords({...passwords, current: e.target.value})}
+                required
+              />
+              <Input 
+                label="New Password" 
+                type="password" 
+                placeholder="••••••••"
+                value={passwords.new}
+                onChange={e => setPasswords({...passwords, new: e.target.value})}
+                required
+              />
+
+              {/* Alert Message Displayed Inside Card */}
+              {passwordMessage && (
+                <div className={`text-sm p-3 rounded-lg flex items-center gap-2 animate-in fade-in slide-in-from-top-1 ${
+                  passwordMessage.type === 'error' 
+                    ? 'bg-red-500/20 text-red-300 border border-red-500/30' 
+                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                }`}>
+                  {passwordMessage.type === 'error' ? <XCircle className="w-4 h-4"/> : <ThumbsUp className="w-4 h-4"/>}
+                  {passwordMessage.text}
+                </div>
+              )}
+
+              <div className="flex justify-end">
+                <Button 
+                  type="submit" 
+                  className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 w-full md:w-auto"
+                  disabled={passwordLoading}
+                >
+                  {passwordLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Update Password'}
+                </Button>
+              </div>
+            </form>
+          </Card>
+
         </div>
       </div>
       
-      {/* Mobile Save Button */}
+      {/* Mobile Save Button (Main Form) */}
       <div className="fixed bottom-6 right-6 md:hidden z-50">
         <Button onClick={handleSave} disabled={saving} className="rounded-full w-14 h-14 !p-0 flex items-center justify-center shadow-2xl shadow-indigo-500/50">
            {saving ? <Loader2 className="w-6 h-6 animate-spin"/> : <Save className="w-6 h-6" />}

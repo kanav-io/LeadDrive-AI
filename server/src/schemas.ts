@@ -120,6 +120,11 @@ export const SettingsPayload = z.object({
   profile: ProfileUpdateSchema,
 });
 
+export const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(PASSWORD_MIN_LENGTH, "Password must be at least 8 characters"),
+});
+
 // 1. BASE OBJECT (Exported so Backend can use .partial())
 export const LeadInputBase = z.object({
   name: z.string().trim().min(1, "Name is required").max(100),
@@ -150,6 +155,7 @@ export type CompanyDetailsDto = z.infer<typeof CompanyDetailsSchema>;
 export type ProductDetailsDto  = z.infer<typeof ProductDetailsSchema>;
 export type KnowledgebaseDto  = z.infer<typeof KnowledgebasePayload>;
 export type SettingsDto = z.infer<typeof SettingsPayload>;
+export type ChangePasswordDto = z.infer<typeof ChangePasswordSchema>;
 export type LeadCreate = z.infer<typeof LeadInputSchema>;
 export type BulkImportPayload = z.infer<typeof BulkImportSchema>;
 export type SendMessagePayload = z.infer<typeof SendMessageSchema>;
