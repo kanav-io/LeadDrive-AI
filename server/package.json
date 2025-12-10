@@ -6,7 +6,7 @@
     "scripts": {
         "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
         "build": "tsc -p .",
-        "start": "tsx src/server.ts",
+        "start": "tsx src/index.ts",
         "db:push": "drizzle-kit push" 
     },
     "dependencies": {
