@@ -3,6 +3,7 @@ import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import SignUpPage from './pages/SignUpPage';
 import Dashboard from './pages/DashboardLayout';
+import { apiFetch } from './utils/api';
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState(() => {
@@ -18,7 +19,7 @@ export default function App() {
         const token = localStorage.getItem('token');
         try {
           // Hit a protected endpoint to see if token is valid
-          const res = await fetch('/api/client/settings', {
+          const res = await apiFetch('/api/client/settings', {
             headers: { 'Authorization': `Bearer ${token}` }
           });
           
