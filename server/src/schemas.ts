@@ -76,7 +76,7 @@ const IntegrationsSchema = z.object({
   
   emailProvider: z.enum(['smtp', 'resend', 'sendgrid']).default('smtp'),
   smtpHost: z.string().trim().optional().or(z.literal('')),
-  smtpPort: z.coerce.number().min(1).max(65535).default(587),
+  smtpPort: z.coerce.number().min(1).max(65535).default(587).optional().or(z.literal('')),
   smtpUser: z.string().trim().optional().or(z.literal('')),
   smtpPass: z.string().trim().optional().or(z.literal('')),
 })

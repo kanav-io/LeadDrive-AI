@@ -20,44 +20,49 @@ const DashboardLayout = ({ onLogout }) => {
   const [needsConfig, setNeedsConfig] = useState(false);
   const [needsKbConfig, setNeedsKbConfig] = useState(false);
 
-  // --- 1. FETCH STATUS & STRICT VALIDATION ---
+  // --- 1. FETCH STATUS & VALIDATE AGAINST SCHEMA ---
   useEffect(() => {
     const fetchAllStatus = async () => {
       try {
         const token = localStorage.getItem('token');
         if (!token) return;
-        const headers = { 'Authorization': `Bearer ${token}` };
 
         const [settingsRes, kbRes] = await Promise.all([
-          apiFetch('/api/client/settings', { headers }),
-          apiFetch('/api/client/knowledgebase', { headers })
+          apiFetch('/api/client/settings', {
+             headers: { 'Authorization': `Bearer ${token}` } 
+          }),
+          apiFetch('/api/client/knowledgebase', {
+             headers: { 'Authorization': `Bearer ${token}` } 
+          })
         ]);
 
-        // A. CHECK SETTINGS (Strict)
+        // A. CHECK SETTINGS (Profile + Agent Config)
         if (settingsRes.ok) {
           const data = await settingsRes.json();
           setProfileData(data.profile);
           
           const p = data.profile || {};
-          
-          // Logic: Alert stays active if ANY critical field is missing
-          // Matches your Zod Schema requirements
+          const a = data.agentConfig || {};
+
+          // 1. Profile Mandatory Fields (Schema: min(1))
           const isProfileComplete = 
             p.fullName?.trim().length > 0 && 
             p.email?.trim().length > 0 && 
-            p.companyName?.trim().length > 0 && // <--- Critical
-            p.website?.trim().length > 0;       // <--- Critical
+            p.companyName?.trim().length > 0;
 
-          setNeedsConfig(!isProfileComplete);
+          // 2. Agent Config Mandatory Fields (Schema: botName min(1))
+          const isAgentConfigComplete = 
+            a.botName?.trim().length > 0; 
+
+          setNeedsConfig(!isProfileComplete || !isAgentConfigComplete);
         }
 
-        // B. CHECK KNOWLEDGE BASE (Strict)
+        // B. CHECK KNOWLEDGE BASE (Company + Product)
         if (kbRes.ok) {
           const kbData = await kbRes.json();
           const co = kbData.companyDetails || {};
           const prod = kbData.productDetails || {};
 
-          // Logic: Alert stays active if critical AI context is missing
           const isCoComplete = co.companyName?.trim().length > 0 && co.industry?.trim().length > 0;
           const isProdComplete = prod.productName?.trim().length > 0 && prod.pricingModel?.trim().length > 0;
 
@@ -69,7 +74,7 @@ const DashboardLayout = ({ onLogout }) => {
       }
     };
     fetchAllStatus();
-  }, [activeTab]); // Re-check whenever tab changes (in case they just saved)
+  }, [activeTab]);
 
   // --- 2. SIDEBAR ITEMS ---
   const sidebarItems = [
