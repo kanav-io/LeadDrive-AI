@@ -100,7 +100,7 @@ bootstrap();
 
   🔐 AUTHENTICATION (/api/auth)
   ----------------------------------------------------------------------------------------
-  POST /api/auth/register      -> Create new client account
+  POST /api/auth/signup      -> Create new client account
   POST /api/auth/login         -> Authenticate & receive JWT token
   
   📊 OVERVIEW & ANALYTICS (/api/client/overview) - [Protected]

@@ -1,5 +1,5 @@
 {
-  "name": "leaddrive_ai",
+  "name": "kwalify-ai",
   "private": true,
   "workspaces": [
     "client",

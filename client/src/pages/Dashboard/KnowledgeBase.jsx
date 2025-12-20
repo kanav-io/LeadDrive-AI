@@ -10,43 +10,40 @@ import { extractValidationErrors } from '../../utils/formUtils';
 import { apiFetch } from '../../utils/api';
 
 // --- LOCAL TEXTAREA COMPONENT ---
-// Reuses the exact same styles/logic as Input for consistency
 const TextArea = ({ label, error, required, className = "", ...props }) => (
   <div className={`space-y-1.5 ${className}`}>
     {label && (
-      <label className="block text-sm font-medium text-gray-400">
+      <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider ml-1">
+        {/* Changed text-indigo-500 to text-red-500 to match the Input component */}
         {label} {required && <span className="text-red-500">*</span>}
       </label>
     )}
     <textarea 
       className={`
-        w-full bg-gray-900 rounded-lg px-4 py-3 text-white outline-none transition-all min-h-[100px] resize-y
+        w-full bg-[#08090F] rounded-xl px-4 py-3 text-white outline-none transition-all min-h-[100px] resize-y
         border ${error 
           ? 'border-red-500/50 focus:border-red-500' 
-          : 'border-gray-800 focus:border-indigo-500'
+          : 'border-white/10 focus:border-indigo-500 hover:border-white/20'
         }
         placeholder:text-gray-600 text-sm leading-relaxed
       `}
       {...props}
     />
     {error && (
-      <p className="text-xs text-red-400 flex items-center gap-1 animate-in slide-in-from-top-1">
+      <p className="text-xs text-red-400 flex items-center gap-1 animate-in slide-in-from-top-1 pl-1">
         <AlertCircle className="w-3 h-3" /> {error}
       </p>
     )}
   </div>
 );
 
-const KnowledgeBasePage = () => {
-  // 1. UI States
+// 1. Accept the onUpdate prop
+const KnowledgeBasePage = ({ onUpdate }) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [globalMessage, setGlobalMessage] = useState(null);
-  
-  // 2. Validation State (The "Red Text" & "Red Border" source)
   const [fieldErrors, setFieldErrors] = useState({});
 
-  // 3. Form Data (Matches your Zod Schema exactly)
   const [formData, setFormData] = useState({
     companyDetails: {
       companyName: '',
@@ -75,7 +72,7 @@ const KnowledgeBasePage = () => {
     }
   });
 
-  // 4. Load Data
+  // Load Data
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -86,7 +83,6 @@ const KnowledgeBasePage = () => {
 
         if (response.ok) {
           const data = await response.json();
-          // Merge to avoid undefined issues
           setFormData(prev => ({
             companyDetails: { ...prev.companyDetails, ...data.companyDetails },
             productDetails: { ...prev.productDetails, ...data.productDetails }
@@ -101,14 +97,12 @@ const KnowledgeBasePage = () => {
     fetchData();
   }, []);
 
-  // 5. Handle Changes & Clear Errors
   const handleChange = (section, field, value) => {
     setFormData(prev => ({
       ...prev,
       [section]: { ...prev[section], [field]: value }
     }));
     
-    // Auto-remove error when user fixes it
     const errorKey = `${section}.${field}`;
     if (fieldErrors[errorKey]) {
       const newErrors = { ...fieldErrors };
@@ -117,11 +111,10 @@ const KnowledgeBasePage = () => {
     }
   };
 
-  // 6. Save Logic
   const handleSave = async () => {
     setSaving(true);
     setGlobalMessage(null);
-    setFieldErrors({}); // Clear old errors
+    setFieldErrors({}); 
 
     try {
       const token = localStorage.getItem('token');
@@ -137,9 +130,8 @@ const KnowledgeBasePage = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        // CATCH ZOD ERRORS HERE
         if (response.status === 400 && data.details) {
-          const errors = extractValidationErrors(data); // Using your util
+          const errors = extractValidationErrors(data); 
           setFieldErrors(errors);
           setGlobalMessage({ type: 'error', text: 'Please fix the highlighted errors.' });
         } else {
@@ -148,12 +140,17 @@ const KnowledgeBasePage = () => {
         return;
       }
 
-      // Success
       setFormData(prev => ({
         companyDetails: { ...prev.companyDetails, ...data.companyDetails },
         productDetails: { ...prev.productDetails, ...data.productDetails }
       }));
       setGlobalMessage({ type: 'success', text: 'Knowledge base updated successfully!' });
+      
+      // 2. TRIGGER DASHBOARD REFRESH
+      if (onUpdate) {
+        await onUpdate();
+      }
+
       setTimeout(() => setGlobalMessage(null), 3000);
 
     } catch (error) {
@@ -192,7 +189,7 @@ const KnowledgeBasePage = () => {
       <div className="grid xl:grid-cols-2 gap-6">
         
         {/* --- CARD 1: COMPANY DETAILS --- */}
-        <Card className="h-full">
+        <Card className="h-full bg-[#0F111A] border-white/5">
           <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
             <div className="p-2 bg-indigo-500/10 rounded-lg border border-indigo-500/20"><Building2 className="w-5 h-5 text-indigo-400" /></div>
             <div><h3 className="text-lg font-bold text-white">Company Profile</h3><p className="text-xs text-gray-500">Core identity and contact info.</p></div>
@@ -206,14 +203,14 @@ const KnowledgeBasePage = () => {
                 value={formData.companyDetails.companyName}
                 onChange={(e) => handleChange('companyDetails', 'companyName', e.target.value)}
                 error={fieldErrors['companyDetails.companyName']}
-                required // Shows red asterisk
+                required // MANDATORY #1
               />
               <Input 
                 label="Industry / Niche" 
                 value={formData.companyDetails.industry}
                 onChange={(e) => handleChange('companyDetails', 'industry', e.target.value)}
                 error={fieldErrors['companyDetails.industry']}
-                required
+                required // MANDATORY #2
               />
             </div>
 
@@ -257,6 +254,7 @@ const KnowledgeBasePage = () => {
               value={formData.companyDetails.missionStatement}
               onChange={(e) => handleChange('companyDetails', 'missionStatement', e.target.value)}
               error={fieldErrors['companyDetails.missionStatement']}
+              required // MANDATORY #3
             />
             <TextArea 
               label="Unique Selling Point (USP)" 
@@ -264,6 +262,7 @@ const KnowledgeBasePage = () => {
               value={formData.companyDetails.uniqueSellingPoint}
               onChange={(e) => handleChange('companyDetails', 'uniqueSellingPoint', e.target.value)}
               error={fieldErrors['companyDetails.uniqueSellingPoint']}
+              required // MANDATORY #4
             />
 
             {/* Branding */}
@@ -273,6 +272,7 @@ const KnowledgeBasePage = () => {
                 value={formData.companyDetails.targetAudience}
                 onChange={(e) => handleChange('companyDetails', 'targetAudience', e.target.value)}
                 error={fieldErrors['companyDetails.targetAudience']}
+                required // MANDATORY #5
               />
               <Input 
                 label="Brand Tone" 
@@ -285,7 +285,7 @@ const KnowledgeBasePage = () => {
         </Card>
 
         {/* --- CARD 2: PRODUCT DETAILS --- */}
-        <Card className="h-full">
+        <Card className="h-full bg-[#0F111A] border-white/5">
           <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
             <div className="p-2 bg-purple-500/10 rounded-lg border border-purple-500/20"><Zap className="w-5 h-5 text-purple-400" /></div>
             <div><h3 className="text-lg font-bold text-white">Product Knowledge</h3><p className="text-xs text-gray-500">What is the agent selling?</p></div>
@@ -299,7 +299,7 @@ const KnowledgeBasePage = () => {
                 value={formData.productDetails.productName}
                 onChange={(e) => handleChange('productDetails', 'productName', e.target.value)}
                 error={fieldErrors['productDetails.productName']}
-                required
+                required // MANDATORY #6
               />
               <Input 
                 label="Pricing Model" 
@@ -307,7 +307,7 @@ const KnowledgeBasePage = () => {
                 value={formData.productDetails.pricingModel}
                 onChange={(e) => handleChange('productDetails', 'pricingModel', e.target.value)}
                 error={fieldErrors['productDetails.pricingModel']}
-                required
+                required // MANDATORY #7
               />
             </div>
             
@@ -317,6 +317,7 @@ const KnowledgeBasePage = () => {
               value={formData.productDetails.description}
               onChange={(e) => handleChange('productDetails', 'description', e.target.value)}
               error={fieldErrors['productDetails.description']}
+              required // MANDATORY #8
             />
 
             <div className="grid grid-cols-2 gap-4">
@@ -325,17 +326,19 @@ const KnowledgeBasePage = () => {
                 value={formData.productDetails.keyFeatures}
                 onChange={(e) => handleChange('productDetails', 'keyFeatures', e.target.value)}
                 error={fieldErrors['productDetails.keyFeatures']}
+                required // MANDATORY #9
               />
               <TextArea 
                 label="Pain Points Solved" 
                 value={formData.productDetails.painPoints}
                 onChange={(e) => handleChange('productDetails', 'painPoints', e.target.value)}
                 error={fieldErrors['productDetails.painPoints']}
+                required // MANDATORY #10
               />
             </div>
 
             {/* Pricing Specifics */}
-            <div className="bg-gray-900/50 p-4 rounded-xl border border-gray-800 space-y-4">
+            <div className="bg-[#08090F] p-4 rounded-xl border border-white/5 space-y-4">
                 <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
                   <DollarSign className="w-3 h-3" /> Pricing Details
                 </h4>

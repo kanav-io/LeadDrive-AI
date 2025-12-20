@@ -6,12 +6,13 @@ import {
   LoginSchema, 
   SignupSchema,
   ChangePasswordSchema 
-} from '../schemas'; // Adjust path if your schema file is elsewhere (e.g. '../../shared/src/schemas')
+} from '../schemas';
+import { Console } from 'console';
 
 const authRoutes: FastifyPluginAsync = async (server) => {
   
-  // 1. REGISTER
-  server.post('/register', async (req, reply) => {
+  // 1. signup
+  server.post('/signup', async (req, reply) => {
     try {
       const parsed = SignupSchema.safeParse(req.body);
       
@@ -37,8 +38,6 @@ const authRoutes: FastifyPluginAsync = async (server) => {
         email,
         name,
         passwordHash: hashedPassword,
-        companyDetails: { companyName: "My Company", industry: "Tech" }, // Default init
-        productDetails: { productName: "My Product", pricingModel: "SaaS" } // Default init
       }).returning();
 
       // Auto-login (Generate Token)

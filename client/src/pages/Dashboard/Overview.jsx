@@ -45,7 +45,7 @@ const OverviewPage = () => {
     fetchOverview();
   }, [timeRange]);
 
-  // --- NEW: HANDLE CSV DOWNLOAD ---
+  // --- HANDLE CSV DOWNLOAD ---
   const handleDownload = () => {
     if (!metrics) return;
 
@@ -144,7 +144,7 @@ const OverviewPage = () => {
           ))}
           <div className="w-px h-4 bg-white/10 mx-1"></div>
           
-          {/* DOWNLOAD BUTTON (Now Functional) */}
+          {/* DOWNLOAD BUTTON */}
           <button 
             onClick={handleDownload}
             className="p-1.5 text-gray-400 hover:text-white transition-colors hover:bg-white/10 rounded-md"
@@ -157,10 +157,42 @@ const OverviewPage = () => {
 
       {/* KPI GRID */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <KPICard title="Total Pipeline" value={totalLeads} icon={Target} trend="Live" trendColor="text-emerald-400" sub="Active Leads"/>
-        <KPICard title="Outreach Velocity" value={totalMessages} icon={Zap} trend="Live" trendColor="text-emerald-400" sub="Messages Sent" iconColor="text-amber-400"/>
-        <KPICard title="Qualified Leads" value={qualifiedCount} icon={CheckCircle2} trend={`${totalLeads > 0 ? ((qualifiedCount/totalLeads)*100).toFixed(1) : 0}%`} trendColor="text-purple-400" sub="Conversion Rate" iconColor="text-purple-400"/>
-        <KPICard title="Est. Savings" value={`$${(totalMessages * 0.5).toLocaleString()}`} icon={Wallet} trend="Est." trendColor="text-gray-400" sub="vs Manual Labor" iconColor="text-emerald-400"/>
+        <KPICard 
+          title="Total Pipeline" 
+          value={totalLeads} 
+          icon={Target} 
+          trend="Live" 
+          trendColor="text-emerald-400" 
+          sub="Active Leads"
+        />
+        <KPICard 
+          title="Outreach Velocity" 
+          value={totalMessages} 
+          icon={Zap} 
+          trend="Live" 
+          trendColor="text-emerald-400" 
+          sub="Messages Sent" 
+          iconColor="text-amber-400"
+        />
+        <KPICard 
+          title="Qualified Leads" 
+          value={qualifiedCount} 
+          icon={CheckCircle2} 
+          trend={`${totalLeads > 0 ? ((qualifiedCount/totalLeads)*100).toFixed(1) : 0}%`} 
+          trendColor="text-purple-400" 
+          sub="Conversion Rate" 
+          iconColor="text-purple-400"
+        />
+        {/* --- UPDATED REVENUE CARD (RUPEES) --- */}
+        <KPICard 
+          title="Est. Savings" 
+          value={new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(totalMessages * 40)} 
+          icon={Wallet} 
+          trend="Est." 
+          trendColor="text-gray-400" 
+          sub="vs Manual Labor" 
+          iconColor="text-emerald-400"
+        />
       </div>
 
       {/* CHART ROW */}

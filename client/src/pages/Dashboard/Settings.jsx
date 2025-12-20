@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Save, User, MessageSquare, Clock, Globe, Smartphone, 
-  Send, Mail, Loader2, Smile, Briefcase, MapPin, Link as LinkIcon,
-  AlertCircle, ThumbsUp, XCircle, ShieldAlert
+  Send, Mail, Loader2, Smile, ShieldAlert,
+  AlertCircle, ThumbsUp, XCircle
 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -14,35 +14,34 @@ import { apiFetch } from '../../utils/api';
 const TextArea = ({ label, error, required, className = "", ...props }) => (
   <div className={`space-y-1.5 ${className}`}>
     {label && (
-      <label className="block text-sm font-medium text-gray-400">
-        {label} {required && <span className="text-red-500">*</span>}
+      <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider ml-1">
+        {label} {required && <span className="text-indigo-500">*</span>}
       </label>
     )}
     <textarea 
       className={`
-        w-full bg-gray-900 rounded-lg px-4 py-3 text-white outline-none transition-all min-h-[100px] resize-y
+        w-full bg-[#08090F] rounded-xl px-4 py-3 text-white outline-none transition-all min-h-[100px] resize-y
         border ${error 
           ? 'border-red-500/50 focus:border-red-500' 
-          : 'border-gray-800 focus:border-indigo-500'
+          : 'border-white/10 focus:border-indigo-500 hover:border-white/20'
         }
         placeholder:text-gray-600 text-sm leading-relaxed
       `}
       {...props}
     />
     {error && (
-      <p className="text-xs text-red-400 flex items-center gap-1 animate-in slide-in-from-top-1">
+      <p className="text-xs text-red-400 flex items-center gap-1 animate-in slide-in-from-top-1 pl-1">
         <AlertCircle className="w-3 h-3" /> {error}
       </p>
     )}
   </div>
 );
 
-const SettingsPage = () => {
+// 1. Destructure onProfileUpdate from props
+const SettingsPage = ({ onProfileUpdate }) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [globalMessage, setGlobalMessage] = useState(null);
-  
-  // Validation State
   const [fieldErrors, setFieldErrors] = useState({});
 
   // Password Change State
@@ -51,7 +50,6 @@ const SettingsPage = () => {
   const [passwordMessage, setPasswordMessage] = useState(null);
 
   const [formData, setFormData] = useState({
-    // 1. Agent Settings
     agentConfig: {
       botName: '',          
       language: 'en-US',    
@@ -61,7 +59,6 @@ const SettingsPage = () => {
       responseLength: 'Concise', 
       typingDelay: 2,            
     },
-    // 2. Connections
     integrations: {
       twilioAccountSid: '',
       twilioAuthToken: '',
@@ -73,7 +70,6 @@ const SettingsPage = () => {
       smtpUser: '',
       smtpPass: ''
     },
-    // 3. Profile
     profile: {
       fullName: '',
       email: '',
@@ -111,7 +107,6 @@ const SettingsPage = () => {
     fetchData();
   }, []);
 
-  // Handlers
   const handleChange = (section, field, value) => {
     setFormData(prev => ({
       ...prev,
@@ -161,6 +156,12 @@ const SettingsPage = () => {
         profile: { ...prev.profile, ...(data.profile || {}) },
       }));
       setGlobalMessage({ type: 'success', text: 'Settings saved successfully' });
+      
+      // 2. CRITICAL: Notify Parent Dashboard to clear alerts
+      if (onProfileUpdate) {
+        await onProfileUpdate();
+      }
+
       setTimeout(() => setGlobalMessage(null), 3000);
 
     } catch (error) {
@@ -170,7 +171,6 @@ const SettingsPage = () => {
     }
   };
 
-  // New: Handle Password Change
   const handlePasswordChange = async (e) => {
     e.preventDefault();
     setPasswordLoading(true);
@@ -193,10 +193,8 @@ const SettingsPage = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        // Check for Zod Validation Errors from Backend
         if (response.status === 400 && data.details) {
           const errors = extractValidationErrors(data);
-          // Get the first error message (e.g. "Password must be at least 8 characters")
           const firstError = Object.values(errors)[0]; 
           throw new Error(firstError || 'Invalid password data');
         }
@@ -244,7 +242,7 @@ const SettingsPage = () => {
         <div className="lg:col-span-2 space-y-8">
           
           {/* 1. AGENT CONFIG */}
-          <Card>
+          <Card className="bg-[#0F111A] border-white/5">
             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
               <div className="p-2 bg-indigo-500/10 rounded-lg"><User className="w-5 h-5 text-indigo-400" /></div>
               <h3 className="text-lg font-bold text-white">Agent Settings</h3>
@@ -261,9 +259,9 @@ const SettingsPage = () => {
                   required
                 />
                 <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-1.5">Primary Language</label>
+                  <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2 ml-1">Primary Language</label>
                   <select 
-                    className="w-full bg-gray-900 border border-gray-800 rounded-lg py-2.5 px-4 text-white focus:border-indigo-500 outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-[#08090F] border border-white/10 rounded-xl py-3.5 px-4 text-white focus:border-indigo-500 outline-none text-sm"
                     value={formData.agentConfig.language}
                     onChange={(e) => handleChange('agentConfig', 'language', e.target.value)}
                   >
@@ -292,9 +290,9 @@ const SettingsPage = () => {
                 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-1.5">Tone</label>
+                    <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2 ml-1">Tone</label>
                     <select 
-                      className="w-full bg-gray-900 border border-gray-800 rounded-lg py-2.5 px-4 text-white focus:border-indigo-500 outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="w-full bg-[#08090F] border border-white/10 rounded-xl py-3.5 px-4 text-white focus:border-indigo-500 outline-none text-sm"
                       value={formData.agentConfig.tone}
                       onChange={(e) => handleChange('agentConfig', 'tone', e.target.value)}
                     >
@@ -305,8 +303,8 @@ const SettingsPage = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-300 flex items-center gap-2 mb-2">
-                       <Smile className="w-4 h-4 text-gray-500" /> Emoji Usage
+                    <label className="text-xs font-medium text-gray-400 uppercase tracking-wider flex items-center gap-2 mb-2 ml-1">
+                       Emoji Usage
                     </label>
                     <div className="grid grid-cols-4 gap-2">
                        {['None', 'Minimal', 'Moderate', 'Heavy'].map((option) => (
@@ -314,10 +312,10 @@ const SettingsPage = () => {
                            key={option}
                            onClick={() => handleChange('agentConfig', 'emojiUsage', option)}
                            className={`
-                             text-center py-2 rounded-lg text-xs cursor-pointer border transition-all
+                             text-center py-2.5 rounded-lg text-xs cursor-pointer border transition-all font-medium
                              ${formData.agentConfig.emojiUsage === option 
                                ? 'bg-indigo-600 border-indigo-500 text-white' 
-                               : 'bg-zinc-900 border-zinc-800 text-gray-400 hover:bg-zinc-800'}
+                               : 'bg-[#08090F] border-white/10 text-gray-400 hover:bg-white/5'}
                            `}
                          >
                            {option}
@@ -329,10 +327,10 @@ const SettingsPage = () => {
 
                 <div>
                   <div className="flex justify-between mb-2">
-                    <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-gray-500" /> Typing Delay
+                    <label className="text-xs font-medium text-gray-400 uppercase tracking-wider flex items-center gap-2 ml-1">
+                      Typing Delay
                     </label>
-                    <span className="text-indigo-500 font-medium">{formData.agentConfig.typingDelay}s</span>
+                    <span className="text-indigo-400 font-bold text-sm">{formData.agentConfig.typingDelay}s</span>
                   </div>
                   <input 
                     type="range" min="0" max="10" step="1"
@@ -346,7 +344,7 @@ const SettingsPage = () => {
           </Card>
 
           {/* 2. INTEGRATIONS */}
-          <Card>
+          <Card className="bg-[#0F111A] border-white/5">
             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
               <div className="p-2 bg-green-500/10 rounded-lg"><Globe className="w-5 h-5 text-green-400" /></div>
               <div>
@@ -361,7 +359,7 @@ const SettingsPage = () => {
                 <div className="flex items-center gap-2 text-sm font-semibold text-white">
                   <Smartphone className="w-4 h-4 text-indigo-500"/> WhatsApp / SMS (Twilio)
                 </div>
-                <div className="p-5 bg-zinc-900/50 rounded-xl border border-zinc-800 space-y-4">
+                <div className="p-5 bg-[#08090F] rounded-xl border border-white/5 space-y-4">
                    <Input 
                      label="Account SID" 
                      placeholder="ACxxxxxxxx..." 
@@ -394,7 +392,7 @@ const SettingsPage = () => {
                 <div className="flex items-center gap-2 text-sm font-semibold text-white">
                   <Mail className="w-4 h-4 text-orange-500"/> Email Configuration
                 </div>
-                <div className="p-5 bg-zinc-900/50 rounded-xl border border-zinc-800 space-y-4">
+                <div className="p-5 bg-[#08090F] rounded-xl border border-white/5 space-y-4">
                    <div className="grid md:grid-cols-3 gap-4">
                       <div className="md:col-span-2">
                         <Input 
@@ -438,7 +436,7 @@ const SettingsPage = () => {
                 <div className="flex items-center gap-2 text-sm font-semibold text-white">
                   <Send className="w-4 h-4 text-blue-500"/> Telegram Bot
                 </div>
-                <div className="p-5 bg-zinc-900/50 rounded-xl border border-zinc-800">
+                <div className="p-5 bg-[#08090F] rounded-xl border border-white/5">
                    <Input 
                      label="Bot Token" 
                      type="password"
@@ -456,7 +454,7 @@ const SettingsPage = () => {
         {/* --- RIGHT COLUMN (Profile & Security) --- */}
         <div className="space-y-6">
           
-          <Card className="h-full">
+          <Card className="h-full bg-[#0F111A] border-white/5">
             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
                <div className="p-2 bg-purple-500/10 rounded-lg"><User className="w-5 h-5 text-purple-400" /></div>
                <h3 className="text-lg font-bold text-white">My Profile</h3>
@@ -538,7 +536,7 @@ const SettingsPage = () => {
           </Card>
 
           {/* --- SECURITY CARD (Change Password) --- */}
-          <Card className="border-red-500/20 bg-red-500/5">
+          <Card className="border-red-500/20 bg-red-900/10">
             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-red-500/10">
               <div className="p-2 bg-red-500/10 rounded-lg"><ShieldAlert className="w-5 h-5 text-red-400" /></div>
               <div>
