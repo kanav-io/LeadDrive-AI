@@ -15,7 +15,8 @@ const TextArea = ({ label, error, required, className = "", ...props }) => (
   <div className={`space-y-1.5 ${className}`}>
     {label && (
       <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider ml-1">
-        {label} {required && <span className="text-indigo-500">*</span>}
+        {/* ONLY CHANGE: indigo-500 to red-500 */}
+        {label} {required && <span className="text-red-500">*</span>}
       </label>
     )}
     <textarea 
@@ -279,6 +280,7 @@ const SettingsPage = ({ onProfileUpdate }) => {
                 value={formData.agentConfig.greeting}
                 onChange={(e) => handleChange('agentConfig', 'greeting', e.target.value)}
                 error={fieldErrors['agentConfig.greeting']}
+                required
               />
 
               {/* Chat Style */}

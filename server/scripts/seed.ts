@@ -47,17 +47,17 @@ async function main() {
 
   // 3. CREATE SINGLE CLIENT
   console.log("👤 Creating Admin Client...");
-  const hashedPassword = await bcrypt.hash("password123", 10);
+  const hashedPassword = await bcrypt.hash("password123**", 10);
   
   type ClientInsert = typeof schema.clients.$inferInsert;
   const clientsData: ClientInsert[] = [];
 
   // ONLY 1 CLIENT (Saves Space)
   clientsData.push({
-    email: "demo@engagio.ai",
+    email: "demo@kwalify.ai",
     name: "Demo Admin", 
     passwordHash: hashedPassword,
-    companyDetails: { companyName: "Engagio Demo", industry: "SaaS" },
+    companyDetails: { companyName: "Kwalify Demo", industry: "SaaS" },
     productDetails: { productName: "AI Sales Agent", pricingModel: "Subscription" }
   });
 
@@ -149,8 +149,8 @@ async function main() {
   console.log(`✅ Messages: ${allMessages.length}`);
   console.log("------------------------------------------------");
   console.log("Login with:");
-  console.log("📧 Email:    demo@engagio.ai");
-  console.log("🔑 Password: password123");
+  console.log("📧 Email:    demo@kwalify.ai");
+  console.log("🔑 Password: password123**");
   console.log("------------------------------------------------");
 
   await client.end();
