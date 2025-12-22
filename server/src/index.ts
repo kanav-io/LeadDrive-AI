@@ -10,6 +10,10 @@ import leadsRoutes from './routes/leads';
 import kbRoutes from './routes/knowledgebase';
 import settingsRoutes from './routes/settings';
 import overviewRoutes from './routes/overview';
+import webhookRoutes from './routes/webhook';
+
+// --- START THE WORKER ---
+import './workers/messageWorker';
 
 dotenv.config();
 
@@ -66,12 +70,16 @@ async function bootstrap() {
   await server.register(settingsRoutes, { prefix: '/api/client/settings' });
   await server.register(leadsRoutes, { prefix: '/api/client/leads' });
 
+  // Register Webhook Route (Public)
+  await server.register(webhookRoutes, { prefix: '/api/webhooks' });
+
   server.get('/health', async () => ({ status: 'ok', now: new Date().toISOString() }));
 
   // start listening
   try {
     await server.listen({ port: PORT, host: '0.0.0.0' });
     server.log.info(`Server listening on ${PORT}`);
+    server.log.info(`Webhook Active at: http://localhost:${PORT}/api/webhooks/whatsapp`);
   } catch (err: unknown) {
     server.log.error({ err }, 'Failed to start server');
     process.exit(1);
@@ -93,44 +101,3 @@ async function bootstrap() {
 }
 
 bootstrap();
-
-/* ========================================================================================
-  📚 API SUMMARY (Current Endpoints)
-  ========================================================================================
-
-  🔐 AUTHENTICATION (/api/auth)
-  ----------------------------------------------------------------------------------------
-  POST /api/auth/signup      -> Create new client account
-  POST /api/auth/login         -> Authenticate & receive JWT token
-  
-  📊 OVERVIEW & ANALYTICS (/api/client/overview) - [Protected]
-  ----------------------------------------------------------------------------------------
-  GET /api/client/overview     -> Fetch dashboard metrics (Total Leads, Messages, Activity)
-
-  ⚙️ CLIENT SETTINGS (/api/client/settings) - [Protected]
-  ----------------------------------------------------------------------------------------
-  GET  /api/client/settings    -> Fetch Agent Config, Integrations, Profile
-  PUT  /api/client/settings    -> Update Agent Config, Integrations, Profile
-
-  👥 LEADS & CRM (/api/client/leads) - [Protected]
-  ----------------------------------------------------------------------------------------
-  GET  /api/client/leads              -> List all leads (with platform & last message time)
-  POST /api/client/leads              -> Add a single lead manually (Name, Phone, Email, Platform)
-  POST /api/client/leads/bulk         -> Import multiple leads via JSON array
-  
-  💬 MESSAGING (/api/client/leads) - [Protected]
-  ----------------------------------------------------------------------------------------
-  GET  /api/client/leads/:id/messages -> Get full chat history for a specific lead
-  POST /api/client/leads/:id/messages -> Send a message (Agent -> Lead)
-                                         (Uses Lead's assigned platform automatically)
-
-  🧠 KNOWLEDGE BASE (/api/client/knowledgebase) - [Protected]
-  ----------------------------------------------------------------------------------------
-  GET  /api/client/knowledgebase      -> Fetch Company & Product details (AI Knowledge)
-  PUT  /api/client/knowledgebase      -> Update Company & Product details (Full Replace)
-
-  ❤️ SYSTEM
-  ----------------------------------------------------------------------------------------
-  GET  /health                 -> Check server status
-  ========================================================================================
-*/

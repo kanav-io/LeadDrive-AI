@@ -22,6 +22,7 @@ export const clients = pgTable('clients', {
   name: text('name').notNull(),
   passwordHash: text('password_hash').notNull(),
   createdAt: timestamp('created_at').defaultNow(),
+  credits: integer('credits').default(0).notNull(),
   productDetails: jsonb('product_details').$type<Record<string, unknown> | null>(),
   companyDetails: jsonb('company_details').$type<Record<string, unknown> | null>(),
   agentConfig: jsonb('agent_config').$type<Record<string, unknown> | null>(), 
@@ -32,7 +33,6 @@ export const clients = pgTable('clients', {
 
 /**
  * Leads table.
- * Constraint: Unique combination of (clientId, leadSerial)
  */
 export const leads = pgTable('leads', {
   id: serial('id').primaryKey(),
@@ -46,6 +46,7 @@ export const leads = pgTable('leads', {
   } | null>(),
   platform: varchar('platform', { length: 20 }).default('whatsapp').notNull(),
   status: text('status').default('New'),
+  unlockedUntil: timestamp('unlocked_until'),
   createdAt: timestamp('created_at').defaultNow()
 }, (table) => {
   return {
@@ -55,7 +56,6 @@ export const leads = pgTable('leads', {
 
 /**
  * Messages table
- * Constraint: Unique combination of (leadId, seq)
  */
 export const messages = pgTable('messages', {
   id: serial('id').primaryKey(),

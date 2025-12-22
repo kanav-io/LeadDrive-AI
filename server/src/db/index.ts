@@ -69,6 +69,7 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
       name TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      credits INTEGER NOT NULL DEFAULT 0,
       product_details JSONB,
       company_details JSONB,
       agent_config JSONB,
@@ -88,6 +89,7 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
       lead_contact JSONB,
       platform VARCHAR(20) NOT NULL DEFAULT 'whatsapp',
       status TEXT DEFAULT 'new',
+      unlocked_until TIMESTAMP,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT uniq_client_serial UNIQUE (client_id, lead_serial) 
     );
