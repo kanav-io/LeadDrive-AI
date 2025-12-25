@@ -1,23 +1,43 @@
 import React from 'react';
 
-// FIX: Added '...props' to the function arguments
-const InputGroup = ({ label, type = "text", placeholder, defaultValue, multiline = false, ...props }) => (
+const InputGroup = ({ 
+  label, 
+  type = "text", 
+  placeholder, 
+  value, 
+  onChange, 
+  multiline = false, 
+  error, 
+  ...props 
+}) => (
   <div className="mb-4">
-    <label className="block text-sm font-medium text-gray-400 mb-1.5">{label}</label>
+    <div className="flex justify-between items-center mb-1.5">
+      <label className="block text-sm font-medium text-gray-400">{label}</label>
+      {error && (
+        <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider animate-in fade-in slide-in-from-right-1">
+          {error}
+        </span>
+      )}
+    </div>
+
     {multiline ? (
       <textarea 
-        className="w-full bg-gray-950 border border-gray-800 rounded-lg py-3 px-4 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all min-h-[100px]"
+        className={`w-full bg-[#050508] border rounded-xl py-3 px-4 text-white focus:outline-none transition-all min-h-[120px] 
+          ${error ? 'border-red-500/50 focus:border-red-500 ring-1 ring-red-500/20' : 'border-white/10 focus:border-indigo-500'}`}
         placeholder={placeholder}
-        defaultValue={defaultValue}
-        {...props} /* <--- CRITICAL: Connects the typing to the state */
+        value={value}
+        onChange={onChange}
+        {...props} 
       />
     ) : (
       <input 
         type={type} 
-        className="w-full bg-gray-950 border border-gray-800 rounded-lg py-3 px-4 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
+        className={`w-full bg-[#050508] border rounded-xl py-3 px-4 text-white focus:outline-none transition-all 
+          ${error ? 'border-red-500/50 focus:border-red-500 ring-1 ring-red-500/20' : 'border-white/10 focus:border-indigo-500'}`}
         placeholder={placeholder}
-        defaultValue={defaultValue}
-        {...props} /* <--- CRITICAL: Connects the typing to the state */
+        value={value}
+        onChange={onChange}
+        {...props} 
       />
     )}
   </div>

@@ -20,7 +20,7 @@ export const SignupSchema = z.object({
 export const CompanyDetailsSchema = z.object({
   companyName: z.string().trim().min(1, "Company Name is required").max(100),
   industry: z.string().trim().min(1, "Industry is required").max(100),
-  
+
   // ESSENTIAL: The AI needs to know who you are and what makes you special.
   missionStatement: z.string().trim().min(10, "Mission Statement is required (min 10 chars)").max(MAX_TEXT_LENGTH),
   uniqueSellingPoint: z.string().trim().min(10, "USP is required (min 10 chars)").max(MAX_TEXT_LENGTH),
@@ -38,12 +38,12 @@ export const CompanyDetailsSchema = z.object({
 export const ProductDetailsSchema = z.object({
   productName: z.string().trim().min(1, "Product Name is required").max(100),
   pricingModel: z.string().trim().min(1, "Pricing Model is required").max(MAX_TEXT_LENGTH),
-  
+
   // ESSENTIAL: The AI cannot sell a product it doesn't understand.
   description: z.string().trim().min(20, "Product Description is required (min 20 chars)").max(MAX_LONG_TEXT_LENGTH),
   painPoints: z.string().trim().min(10, "Pain Points are required").max(MAX_LONG_TEXT_LENGTH),
   keyFeatures: z.string().trim().min(10, "Key Features are required").max(MAX_LONG_TEXT_LENGTH),
-  
+
   // Sales Context (Optional but helpful)
   pricingTiers: z.string().trim().max(MAX_LONG_TEXT_LENGTH).optional(),
   activeOffers: z.string().trim().max(MAX_TEXT_LENGTH).optional(),
@@ -58,73 +58,103 @@ export const KnowledgebasePayload = z.object({
   productDetails: ProductDetailsSchema
 });
 
-// --- SETTINGS: AGENT CONFIG (Greeting is now Required) ---
+
+// 1. TELEGRAM SCHEMA
+const TelegramIntegration = z.object({
+  enabled: z.boolean().default(false),
+  botToken: z.string().trim().optional().or(z.literal('')),
+  botUsername: z.string().optional(),
+  lastVerified: z.string().optional(),
+});
+
+// 2. WHATSAPP SCHEMA (Meta API)
+const WhatsAppIntegration = z.object({
+  enabled: z.boolean().default(false),
+  phoneNumberId: z.string().trim().optional(),
+  accessToken: z.string().trim().optional(),
+  businessAccountId: z.string().trim().optional(),
+}).refine(data => !data.enabled || (data.phoneNumberId && data.accessToken), {
+  message: "Phone ID and Access Token are required for WhatsApp",
+  path: ["accessToken"]
+});
+
+// 3. INSTAGRAM SCHEMA
+const InstagramIntegration = z.object({
+  enabled: z.boolean().default(false),
+  pageId: z.string().trim().optional(),
+  accessToken: z.string().trim().optional(),
+}).refine(data => !data.enabled || (data.accessToken), {
+  message: "Instagram Access Token is required when enabled",
+  path: ["accessToken"]
+});
+
+// 4. SMS SCHEMA (Twilio)
+const SmsIntegration = z.object({
+  enabled: z.boolean().default(false),
+  accountSid: z.string().trim().optional(),
+  authToken: z.string().trim().optional(),
+  phoneNumber: z.string().trim().optional(),
+}).refine(data => !data.enabled || (data.accountSid && data.authToken && data.phoneNumber), {
+  message: "Twilio credentials are required for SMS",
+  path: ["accountSid"]
+});
+
+// 5. EMAIL SCHEMA (SMTP)
+const EmailIntegration = z.object({
+  enabled: z.boolean().default(false),
+  provider: z.enum(['smtp', 'resend', 'sendgrid']).default('smtp'),
+  host: z.string().trim().optional(),
+  port: z.coerce.number().default(587),
+  user: z.string().trim().optional(),
+  pass: z.string().trim().optional(),
+}).refine(data => !data.enabled || (data.host && data.user && data.pass), {
+  message: "SMTP settings are required for Email outreach",
+  path: ["host"]
+});
+
+// --- THE MASTER INTEGRATIONS OBJECT ---
+export const IntegrationsSchema = z.object({
+  telegram: TelegramIntegration.default({ enabled: false }),
+  whatsapp: WhatsAppIntegration.default({ enabled: false }),
+  instagram: InstagramIntegration.default({ enabled: false }),
+  sms: SmsIntegration.default({ enabled: false }),
+  email: EmailIntegration.default({ enabled: false }),
+});
+
+
+// --- AGENT CONFIG ---
 const AgentConfigSchema = z.object({
-  botName: z.string().trim().min(1, "Bot Name cannot be empty").default('Agent'),
-  language: z.string().trim().default('en-US'),
-  
-  // ESSENTIAL: The conversation starter.
-  greeting: z.string().trim().min(5, "Greeting is required (min 5 chars)").max(500, "Greeting too long"),
-  
-  tone: z.enum(['Professional', 'Friendly', 'Urgent', 'Witty']).default('Professional'),
-  emojiUsage: z.enum(['None', 'Minimal', 'Moderate', 'Heavy']).default('Minimal'),
-  responseLength: z.enum(['Concise', 'Moderate', 'Detailed']).default('Concise'),
-  typingDelay: z.coerce.number().min(0).max(10).default(2),
+  botName: z.string().trim().min(1, "Bot Name required"),
+  language: z.string().trim().default('English (US)'),
+  tone: z.enum(['Professional', 'Casual', 'Sales Aggressive', 'Witty & Sharp', 'Empathetic']),
+  creativity: z.coerce.number().min(1).max(5),
+  typingDelay: z.coerce.number().min(0).max(10),
+  defaultGreeting: z.string().trim().min(10, "Greetings too short, min 10 char"),
+  handoffTrigger: z.string().trim().optional().or(z.literal('')),
+  fallbackMessage: z.string().trim().min(5, "Fallback too short, min 5 char"),
 });
 
-// --- SETTINGS: INTEGRATIONS (Logic unchanged) ---
-const IntegrationsSchema = z.object({
-  twilioAccountSid: z.string().trim().optional().or(z.literal('')),
-  twilioAuthToken: z.string().trim().optional().or(z.literal('')),
-  twilioPhoneNumber: z.string().trim().optional().or(z.literal('')),
-  telegramBotToken: z.string().trim().optional().or(z.literal('')),
-  
-  emailProvider: z.enum(['smtp', 'resend', 'sendgrid']).default('smtp'),
-  smtpHost: z.string().trim().optional().or(z.literal('')),
-  smtpPort: z.coerce.number().min(1).max(65535).default(587).optional().or(z.literal('')),
-  smtpUser: z.string().trim().optional().or(z.literal('')),
-  smtpPass: z.string().trim().optional().or(z.literal('')),
-})
-.superRefine((data, ctx) => {
-  const hasSid = data.twilioAccountSid && data.twilioAccountSid.length > 0;
-  const hasToken = data.twilioAuthToken && data.twilioAuthToken.length > 0;
-  const hasNumber = data.twilioPhoneNumber && data.twilioPhoneNumber.length > 0;
-
-  if (hasSid || hasToken || hasNumber) {
-    if (!hasSid) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Account SID is required", path: ["twilioAccountSid"] });
-    if (!hasToken) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Auth Token is required", path: ["twilioAuthToken"] });
-    if (!hasNumber) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "From Number is required", path: ["twilioPhoneNumber"] });
-  }
-
-  const hasHost = data.smtpHost && data.smtpHost.length > 0;
-  const hasUser = data.smtpUser && data.smtpUser.length > 0;
-  const hasPass = data.smtpPass && data.smtpPass.length > 0;
-
-  if (hasHost || hasUser || hasPass) {
-    if (!hasHost) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "SMTP Host is required", path: ["smtpHost"] });
-    if (!hasUser) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "SMTP Username is required", path: ["smtpUser"] });
-    if (!hasPass) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "SMTP Password is required", path: ["smtpPass"] });
-  }
-});
-
-// --- SETTINGS: PROFILE ---
+// --- ADMIN PROFILE ---
 const ProfileUpdateSchema = z.object({
-  fullName: z.string().trim().min(1, "Full Name is required").max(100),
-  email: z.string().trim().email("Invalid email address"),
-  companyName: z.string().trim().min(1, "Company Name is required").max(100),
-  
-  // Optional Fields
-  website: z.string().trim().url("Valid Website URL is required").optional().or(z.literal('')),
-  phoneNumber: z.string().trim().max(20).optional().or(z.literal('')),
-  jobTitle: z.string().trim().max(100).optional().or(z.literal('')),
-  location: z.string().trim().max(100).optional().or(z.literal('')),
+  fullName: z.string().trim().min(1, "Full Name required"),
+  email: z.string().trim().email("Invalid system email"),
+  jobTitle: z.string().trim().optional().or(z.literal('')),
+  phone: z.string().trim().optional().or(z.literal('')),
+  companyName: z.string().trim().min(1, "Organization required"),
+  website: z.string().trim().url("Invalid web address").optional().or(z.literal('')),
+});
+
+// --- SECURITY ---
+const SecurityUpdateSchema = z.object({
+  currentPassword: z.string().min(1, "Current key required"),
+  newPassword: z.string().min(8, "New key too short, min 8 char"),
 });
 
 export const SettingsPayload = z.object({
   agentConfig: AgentConfigSchema,
-  integrations: IntegrationsSchema,
   profile: ProfileUpdateSchema,
-});
+  security: SecurityUpdateSchema,
+}).partial();
 
 export const ChangePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
@@ -133,21 +163,14 @@ export const ChangePasswordSchema = z.object({
 
 // 1. BASE OBJECT
 export const LeadInputBase = z.object({
-  name: z.string().trim().min(1, "Name is required").max(100),
-  email: z.string().trim().email("Invalid email format").optional().or(z.literal('')),
-  phone: z.string().trim().min(5, "Phone number too short").optional().or(z.literal('')),
-  platform: z.enum([...SUPPORTED_PLATFORMS] as [string, ...string[]]).optional().default(DEFAULT_PLATFORM),
+  name: z.string().trim().min(1, "Name is required"),
+  phone: z.string().trim().min(5, "Phone number required"), 
+  email: z.string().trim().email().optional().or(z.literal('')),
+  platform: z.string().default('whatsapp'),
+  source: z.enum(['auto', 'manual']).default('manual'),
 });
 
-// 2. REFINED SCHEMA
-export const LeadInputSchema = LeadInputBase.refine((data) => {
-  const hasEmail = data.email && data.email.length > 0;
-  const hasPhone = data.phone && data.phone.length > 0;
-  return hasEmail || hasPhone;
-}, {
-  message: "Lead must have either an Email or a Phone Number",
-  path: ["email"]
-});
+export const LeadInputSchema = LeadInputBase;
 
 export const BulkImportSchema = z.array(LeadInputSchema);
 
@@ -159,10 +182,11 @@ export const SendMessageSchema = z.object({
 export type LoginDto = z.infer<typeof LoginSchema>;
 export type SignupDto = z.infer<typeof SignupSchema>;
 export type CompanyDetailsDto = z.infer<typeof CompanyDetailsSchema>;
-export type ProductDetailsDto  = z.infer<typeof ProductDetailsSchema>;
-export type KnowledgebaseDto  = z.infer<typeof KnowledgebasePayload>;
+export type ProductDetailsDto = z.infer<typeof ProductDetailsSchema>;
+export type KnowledgebaseDto = z.infer<typeof KnowledgebasePayload>;
 export type SettingsDto = z.infer<typeof SettingsPayload>;
 export type ChangePasswordDto = z.infer<typeof ChangePasswordSchema>;
 export type LeadCreate = z.infer<typeof LeadInputSchema>;
 export type BulkImportPayload = z.infer<typeof BulkImportSchema>;
 export type SendMessagePayload = z.infer<typeof SendMessageSchema>;
+export type Integrations = z.infer<typeof IntegrationsSchema>;

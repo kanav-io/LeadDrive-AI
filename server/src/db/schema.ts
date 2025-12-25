@@ -45,6 +45,7 @@ export const leads = pgTable('leads', {
     [key: string]: any;
   } | null>(),
   platform: varchar('platform', { length: 20 }).default('whatsapp').notNull(),
+  source: text('source').default('manual').notNull(),
   status: text('status').default('New'),
   unlockedUntil: timestamp('unlocked_until'),
   createdAt: timestamp('created_at').defaultNow()

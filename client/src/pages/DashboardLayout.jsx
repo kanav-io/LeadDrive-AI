@@ -1,16 +1,150 @@
 import React, { useState, useEffect } from 'react';
 import {
   BarChart3, Database, BookOpen, Settings, LogOut,
-  X, Mail, Phone, MapPin, Globe, Building2, User,
-  AlertCircle, Menu
+  X, Mail, Phone, Globe, Building2, User,
+  AlertCircle, Menu, Send, Instagram, 
+  Sparkles, Zap, Clock, ShieldCheck, HelpCircle 
 } from 'lucide-react';
 
+// Page Imports
 import OverviewPage from '../pages/Dashboard/Overview';
 import LeadDataPage from '../pages/Dashboard/LeadData';
 import KnowledgeBasePage from '../pages/Dashboard/KnowledgeBase';
 import SettingsPage from '../pages/Dashboard/Settings';
 
+// Channel Page Imports
+import TelegramPage from '../pages/Dashboard/Channels/Telegram';
+import WhatsAppPage from '../pages/Dashboard/Channels/WhatsApp';
+import InstagramPage from '../pages/Dashboard/Channels/Instagram';
+
 import { apiFetch } from '../utils/api';
+
+/* --- BRAND LOGO --- */
+const BrandLogo = () => (
+  <div className="flex items-center gap-3">
+    <svg className="w-9 h-9 drop-shadow-lg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="100" rx="20" fill="#0F111A" />
+      <rect x="20" y="20" width="25" height="60" rx="4" fill="url(#grad-dash)" />
+      <path d="M55 20H80L60 50L80 80H55L35 50L55 20Z" fill="white" />
+      <defs>
+        <linearGradient id="grad-dash" x1="20" y1="20" x2="45" y2="80" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#6366f1" />
+          <stop offset="1" stopColor="#3b82f6" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <span className="text-2xl font-bold text-white tracking-tight">
+      Kwalify<span className="text-indigo-400">.AI</span>
+    </span>
+  </div>
+);
+
+/* --- WHATSAPP LOGO --- */
+const WhatsAppLogo = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} xmlns="http://www.w3.org/2000/svg">
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.254-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.304-5.266c0-5.438 4.418-9.875 9.869-9.875 5.451 0 9.879 4.437 9.879 9.875 0 5.438-4.428 9.875-9.879 9.875" />
+  </svg>
+);
+
+/* --- PRICING MODAL (COMING SOON) --- */
+const PricingModal = ({ onClose }) => (
+  <div className="fixed inset-0 z-[150] flex items-center justify-center px-4 animate-in fade-in duration-200">
+    <div className="absolute inset-0 bg-[#050508]/80 backdrop-blur-sm" onClick={onClose} />
+    <div className="relative w-full max-w-2xl bg-[#08090F] border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row animate-in zoom-in-95 duration-200">
+      
+      <button onClick={onClose} className="absolute top-4 right-4 p-2 text-gray-400 hover:text-white z-20 bg-black/40 rounded-full hover:bg-black/60 transition-all">
+        <X className="w-5 h-5" />
+      </button>
+      
+      {/* Left Branding */}
+      <div className="w-full md:w-5/12 bg-gradient-to-br from-indigo-600 to-blue-700 p-8 flex flex-col justify-between relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-full opacity-30 bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
+        <div className="relative z-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-white text-[10px] font-bold uppercase tracking-wider mb-4">
+            <Zap className="w-3 h-3 fill-white" /> Power Up
+          </div>
+          <h3 className="text-2xl font-bold text-white mb-2">Refill Your<br/>Credits</h3>
+          <p className="text-indigo-100 text-sm opacity-90">Fuel your AI agents to keep the leads flowing.</p>
+        </div>
+        <div className="relative z-10 mt-8">
+          <ShieldCheck className="w-12 h-12 text-white/20" />
+        </div>
+      </div>
+
+      {/* Right Content (Coming Soon) */}
+      <div className="flex-1 p-8 bg-[#08090F] flex flex-col items-center justify-center text-center">
+        <div className="w-16 h-16 rounded-full bg-indigo-500/10 flex items-center justify-center mb-6">
+          <Clock className="w-8 h-8 text-indigo-400" />
+        </div>
+        <h3 className="text-xl font-bold text-white mb-2">Payments Coming Soon</h3>
+        <p className="text-gray-400 text-sm mb-8 leading-relaxed max-w-xs">
+          We are currently integrating secure payment gateways (Razorpay/Stripe) to bring you instant top-ups.
+        </p>
+        <button 
+          onClick={onClose}
+          className="px-6 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white text-sm font-medium transition-all"
+        >
+          Okay, I'll wait
+        </button>
+      </div>
+    </div>
+  </div>
+);
+
+/* ---  CREDITS WIDGET --- */
+const CreditsWidget = ({ amount, onAddClick }) => (
+  <div className="mx-4 mt-auto mb-6 p-4 rounded-2xl bg-gradient-to-br from-[#0F111A] to-[#1A1F2E] border border-indigo-500/20 relative overflow-visible group">
+    {/* Decorative Glow */}
+    <div className="absolute -top-10 -right-10 w-24 h-24 bg-indigo-500/20 blur-3xl pointer-events-none" />
+    
+    <div className="flex justify-between items-end mb-2 relative z-10">
+      <div>
+        <div className="flex items-center gap-1.5 mb-1">
+          <p className="text-[9px] font-black uppercase tracking-widest text-indigo-300">Message Credits</p>
+          
+          {/* TOOLTIP LOGIC */}
+          <div className="group/info relative cursor-help">
+            <HelpCircle className="w-3 h-3 text-indigo-400 opacity-50 hover:opacity-100 transition-opacity" />
+            
+            {/* Tooltip Content */}
+            <div className="absolute bottom-full left-0 mb-2 w-56 p-3 bg-[#1A1F2E] border border-white/10 rounded-xl shadow-xl text-left opacity-0 group-hover/info:opacity-100 transition-all pointer-events-none z-50 translate-y-2 group-hover/info:translate-y-0">
+              <p className="text-[10px] text-gray-300 leading-relaxed font-medium">
+                <span className="text-white font-bold">1 Credit</span> = 1 Engaged Conversation.
+              </p>
+              <div className="w-full h-[1px] bg-white/10 my-1.5" />
+              <p className="text-[9px] text-gray-500 leading-relaxed">
+                We only deduct a credit when the AI exchanges meaningful messages and answers questions. <br/>
+                <span className="text-green-400">Short/Failed chats are free.</span>
+              </p>
+              {/* Arrow */}
+              <div className="absolute -bottom-1 left-1 w-2 h-2 bg-[#1A1F2E] border-r border-b border-white/10 transform rotate-45" />
+            </div>
+          </div>
+        </div>
+        
+        <p className="text-xl font-bold text-white">
+          {amount !== undefined && amount !== null ? amount.toLocaleString() : 0}
+        </p>
+      </div>
+      <Sparkles className="w-4 h-4 text-indigo-400 mb-1" />
+    </div>
+
+    {/* Progress Bar */}
+    <div className="w-full h-1.5 bg-black/40 rounded-full overflow-hidden mb-4 relative z-10">
+      <div 
+        className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000" 
+        style={{ width: `${Math.min(((amount || 0) / 5000) * 100, 100)}%` }} 
+      />
+    </div>
+
+    <button 
+      onClick={onAddClick}
+      className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-[10px] font-bold text-white uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/20"
+    >
+      <Zap size={12} className="fill-white" /> Add Credits
+    </button>
+  </div>
+);
 
 const InfoRow = ({ icon: Icon, label, value }) => {
   if (!value) return null;
@@ -27,17 +161,15 @@ const InfoRow = ({ icon: Icon, label, value }) => {
   );
 };
 
+/* --- MAIN LAYOUT COMPONENT --- */
 const DashboardLayout = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState('overview');
   const [showProfile, setShowProfile] = useState(false);
+  const [showPricing, setShowPricing] = useState(false); // Modal State
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // Initialize Profile with LocalStorage (Fallback)
-  const [profileData, setProfileData] = useState(() => {
-    const savedUser = localStorage.getItem('user');
-    return savedUser ? JSON.parse(savedUser) : {};
-  });
-
+  const [profileData, setProfileData] = useState({});
+  const [credits, setCredits] = useState(0); 
   const [needsConfig, setNeedsConfig] = useState(false);
   const [needsKbConfig, setNeedsKbConfig] = useState(false);
 
@@ -48,94 +180,76 @@ const DashboardLayout = ({ onLogout }) => {
       const token = localStorage.getItem('token');
       if (!token) return;
 
-
-      const headers = {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      };
-
-      const [settingsRes, kbRes] = await Promise.all([
+      const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+      const [settingsRes, kbRes, creditsRes] = await Promise.all([
         apiFetch('/api/client/settings', { headers }),
-        apiFetch('/api/client/knowledgebase', { headers })
+        apiFetch('/api/client/knowledgebase', { headers }),
+        apiFetch('/api/client/settings/credits', { headers })
       ]);
 
-      // 1. CHECK SETTINGS
       if (settingsRes.ok) {
         const data = await settingsRes.json();
         const p = data.profile || {};
         const a = data.agentConfig || {};
-
-        setProfileData(prev => ({ ...prev, ...p }));
-
-        const isProfileComplete =
-          isFilled(p.fullName) &&
-          isFilled(p.email) &&
-          isFilled(p.companyName);
-
-        const isAgentComplete =
-          isFilled(a.botName) &&
-          isFilled(a.greeting);
-
-        setNeedsConfig(!isProfileComplete || !isAgentComplete);
-      } else {
-        setNeedsConfig(true);
+        setProfileData(p);
+        
+        const configMissing = !(
+          isFilled(p.fullName) && 
+          isFilled(p.email) && 
+          isFilled(p.companyName) && 
+          isFilled(a.botName) && 
+          isFilled(a.defaultGreeting)
+        );
+        setNeedsConfig(configMissing);
       }
 
-      // 2. CHECK KNOWLEDGE BASE
+      if (creditsRes.ok) {
+        const data = await creditsRes.json();
+        setCredits(data.credits || 0);
+      }
+
       if (kbRes.ok) {
-        const kbData = await kbRes.json();
-        const co = kbData.companyDetails || {};
-        const prod = kbData.productDetails || {};
-
-        const isCompanyComplete =
-          isFilled(co.companyName) &&
-          isFilled(co.industry) &&
-          isFilled(co.missionStatement) &&
-          isFilled(co.uniqueSellingPoint) &&
-          isFilled(co.targetAudience);
-
-        const isProductComplete =
-          isFilled(prod.productName) &&
-          isFilled(prod.pricingModel) &&
-          isFilled(prod.description) &&
-          isFilled(prod.painPoints) &&
-          isFilled(prod.keyFeatures);
-
-        setNeedsKbConfig(!isCompanyComplete || !isProductComplete);
-      } else {
-        setNeedsKbConfig(true);
+        const data = await kbRes.json();
+        const co = data.companyDetails || {};
+        const prod = data.productDetails || {};
+        setNeedsKbConfig(!(isFilled(co.companyName) && isFilled(co.industry) && isFilled(prod.productName)));
       }
-
     } catch (error) {
       console.error("Dashboard Sync Error:", error);
-      setNeedsConfig(true);
-      setNeedsKbConfig(true);
     }
   };
 
-  useEffect(() => {
-    fetchAllStatus();
-  }, [activeTab]);
+  useEffect(() => { fetchAllStatus(); }, [activeTab]);
 
-  const sidebarItems = [
+  const mainItems = [
     { id: 'overview', icon: BarChart3, label: 'Overview' },
     { id: 'leads', icon: Database, label: 'Lead Data' },
     { id: 'knowledge', icon: BookOpen, label: 'Knowledge Base', alert: needsKbConfig },
-    { id: 'settings', icon: Settings, label: 'Settings', alert: needsConfig },
   ];
 
-  const getDisplayName = (profileObj) => {
-    return profileObj?.fullName || profileObj?.name || "Account";
-  };
+  const channelItems = [
+    { id: 'telegram', icon: Send, label: 'Telegram Bot', color: 'text-[#229ED9]' },
+    { id: 'instagram', icon: Instagram, label: 'Instagram DM', color: 'text-[#E1306C]' },
+    { id: 'whatsapp', icon: WhatsAppLogo, label: 'WhatsApp', color: 'text-[#25D366]' },
+    { id: 'sms', icon: Phone, label: 'SMS Business', color: 'text-amber-500', disabled: true },
+    { id: 'email', icon: Mail, label: 'Email Outreach', color: 'text-blue-400', disabled: true },
+  ];
+
+  const getDisplayName = (profileObj) => profileObj?.fullName || "Account";
 
   const renderAvatar = (profileObj, size = "md") => {
-    const name = getDisplayName(profileObj);
-    const initials = name === "Account" ? "U" : name.substring(0, 2).toUpperCase();
-    const sizeClass = size === "lg" ? "w-24 h-24 text-3xl" : "w-9 h-9 text-sm";
+    const sizeClass = size === "lg" ? "w-24 h-24" : "w-9 h-9";
+    const textSize = size === "lg" ? "text-3xl" : "text-sm";
+    const iconSize = size === "lg" ? 40 : 18;
+    const name = profileObj?.fullName;
 
     return (
-      <div className={`${sizeClass} rounded-full bg-gradient-to-br from-indigo-600 to-blue-700 flex items-center justify-center font-bold text-white shadow-lg border border-white/10 relative overflow-hidden shrink-0`}>
-        {initials}
+      <div className={`${sizeClass} ${textSize} rounded-full bg-gradient-to-br from-indigo-600 to-blue-700 flex items-center justify-center font-bold text-white shadow-lg border border-white/10 shrink-0`}>
+        {name ? (
+          name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)
+        ) : (
+          <User size={iconSize} className="opacity-90" />
+        )}
       </div>
     );
   };
@@ -146,146 +260,110 @@ const DashboardLayout = ({ onLogout }) => {
       case 'leads': return <LeadDataPage />;
       case 'knowledge': return <KnowledgeBasePage onUpdate={fetchAllStatus} />;
       case 'settings': return <SettingsPage onProfileUpdate={fetchAllStatus} />;
+      case 'telegram': return <TelegramPage onUpdate={fetchAllStatus} />;
+      case 'whatsapp': return <WhatsAppPage />;
+      case 'instagram': return <InstagramPage />;
       default: return <OverviewPage />;
     }
   };
 
   return (
     <div className="flex min-h-screen bg-[#050508] text-gray-100 font-sans selection:bg-indigo-500/30 relative overflow-x-hidden">
+      
+      {/* --- PRICING MODAL --- */}
+      {showPricing && <PricingModal onClose={() => setShowPricing(false)} />}
 
+      {/* Profile Modal */}
       {showProfile && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 animate-in fade-in duration-200">
-          <div className="absolute inset-0 bg-[#050508]/90 backdrop-blur-md transition-opacity" onClick={() => setShowProfile(false)} />
-          <div className="relative w-full max-w-sm p-[1px] rounded-3xl bg-gradient-to-b from-indigo-500/50 to-white/5 shadow-2xl animate-in zoom-in-95 duration-300">
-            <div className="bg-[#08090F] rounded-[23px] h-full w-full relative overflow-hidden flex flex-col">
-              <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-indigo-600/20 to-transparent pointer-events-none" />
-              <button onClick={() => setShowProfile(false)} className="absolute top-4 right-4 z-20 p-2 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-colors"><X className="w-5 h-5" /></button>
-
-              <div className="p-8 pb-6 flex flex-col items-center relative z-10 pt-12">
-                <div className="relative mb-6 group">
-                  <div className="absolute -inset-1 bg-indigo-500 rounded-full blur opacity-20 group-hover:opacity-40 transition-opacity"></div>
-                  {renderAvatar(profileData, "lg")}
-                </div>
-
-                <div className="text-center space-y-1 mb-8 w-full">
-                  <h2 className="text-2xl font-bold text-white tracking-tight">
-                    {getDisplayName(profileData)}
-                  </h2>
-                  <p className="text-indigo-400 text-sm font-medium">{profileData?.email || "No Email"}</p>
-                  {profileData?.jobTitle && (
-                    <div className="mt-3 inline-block px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                      {profileData.jobTitle}
-                    </div>
-                  )}
-                </div>
-
-                <div className="w-full space-y-3">
-                  <InfoRow icon={Building2} label="Company" value={profileData?.companyName} />
-                  <InfoRow icon={Phone} label="Phone" value={profileData?.phoneNumber} />
-                  <InfoRow icon={Globe} label="Website" value={profileData?.website} />
-                </div>
+          <div className="absolute inset-0 bg-[#050508]/90 backdrop-blur-md" onClick={() => setShowProfile(false)} />
+          <div className="relative w-full max-w-sm p-[1px] rounded-3xl bg-gradient-to-b from-indigo-500/50 to-white/5 shadow-2xl">
+            <div className="bg-[#08090F] rounded-[23px] p-8 flex flex-col items-center relative overflow-hidden">
+              <button onClick={() => setShowProfile(false)} className="absolute top-4 right-4 p-2 text-gray-400 hover:text-white transition-colors"><X className="w-5 h-5" /></button>
+              <div className="mb-6">{renderAvatar(profileData, "lg")}</div>
+              <h2 className="text-2xl font-bold text-white mb-1 leading-tight text-center">{getDisplayName(profileData)}</h2>
+              <p className="text-indigo-400 text-sm mb-8 font-medium italic">{profileData?.jobTitle || "Executive Admin"}</p>
+              
+              <div className="w-full space-y-3">
+                <InfoRow icon={Building2} label="Organization" value={profileData?.companyName} />
+                <InfoRow icon={User} label="Designation" value={profileData?.jobTitle} />
+                <InfoRow icon={Mail} label="Personal Email" value={profileData?.email} />
+                <InfoRow icon={Phone} label="Contact Line" value={profileData?.phone} />
+                <InfoRow icon={Globe} label="Web Address" value={profileData?.website} />
               </div>
 
-              <div className="p-4 bg-black/20 border-t border-white/5 mt-auto">
-                <button onClick={onLogout} className="w-full py-3 rounded-xl bg-red-500/5 hover:bg-red-500/10 border border-red-500/10 hover:border-red-500/20 text-red-400 font-semibold text-sm transition-all flex items-center justify-center gap-2 group">
-                  <LogOut className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Sign Out
-                </button>
-              </div>
+              <button onClick={onLogout} className="w-full mt-8 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-bold flex items-center justify-center gap-2 hover:bg-red-500/20 transition-all">
+                <LogOut className="w-4 h-4" /> Sign Out
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {isMobileOpen && (
-        <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 md:hidden animate-in fade-in"
-          onClick={() => setIsMobileOpen(false)}
-        />
-      )}
+      {/* --- SIDEBAR --- */}
+      <aside className={`w-64 border-r border-white/5 bg-[#08090F] flex flex-col fixed h-full z-50 transition-transform md:translate-x-0 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="h-24 flex items-center px-6 border-b border-white/5">
+          <BrandLogo />
+        </div>
 
-      <aside className={`
-        w-64 border-r border-white/5 bg-[#08090F] flex flex-col fixed h-full top-0 left-0 z-50 transition-transform duration-300 ease-in-out
-        ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0
-      `}>
-        <div className="h-20 flex items-center justify-between px-6 border-b border-white/5">
-          <div className="flex items-center gap-3">
-            <svg className="w-9 h-9 drop-shadow-lg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-              {/* The Container */}
-              <rect width="100" height="100" rx="20" fill="#0F111A" />
-
-              {/* The Solid Block (Left) */}
-              <rect x="20" y="20" width="25" height="60" rx="4" fill="url(#grad-dev)" />
-
-              {/* The Chevron (Right) */}
-              <path d="M55 20H80L60 50L80 80H55L35 50L55 20Z" fill="white" />
-
-              <defs>
-                <linearGradient id="grad-dev" x1="20" y1="20" x2="45" y2="80" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#6366f1" /> {/* Indigo */}
-                  <stop offset="1" stopColor="#3b82f6" /> {/* Blue */}
-                </linearGradient>
-              </defs>
-            </svg>
-            <span className="text-lg font-bold tracking-tight text-white">Kwalify<span className="text-indigo-400">.AI</span></span>
+        <div className="flex-1 py-6 px-4 space-y-8 overflow-y-auto custom-scrollbar">
+          <div className="space-y-1">
+            {mainItems.map((item) => (
+              <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileOpen(false); }}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === item.id ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}>
+                <div className="flex items-center gap-3"><item.icon className="w-5 h-5" />{item.label}</div>
+                {item.alert && <AlertCircle className="w-4 h-4 text-amber-500 animate-pulse" />}
+              </button>
+            ))}
           </div>
-          <button onClick={() => setIsMobileOpen(false)} className="md:hidden text-gray-400 hover:text-white"><X className="w-6 h-6" /></button>
-        </div>
 
-        <div className="flex-1 py-6 px-4 space-y-1">
-          {sidebarItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => { setActiveTab(item.id); setIsMobileOpen(false); }}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group relative
-                ${activeTab === item.id
-                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
-                  : 'text-gray-400 hover:text-white hover:bg-white/5'
-                }`}
-            >
-              <div className="flex items-center gap-3">
-                <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-white' : 'text-gray-500 group-hover:text-white transition-colors'}`} />
-                {item.label}
-              </div>
+          <div className="space-y-3">
+            <h3 className="px-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Active Channels</h3>
+            <div className="space-y-1">
+              {channelItems.map((item) => (
+                <button key={item.id} disabled={item.disabled} onClick={() => { if (!item.disabled) { setActiveTab(item.id); setIsMobileOpen(false); } }}
+                  className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-all group ${item.disabled ? 'opacity-40 cursor-not-allowed grayscale' : activeTab === item.id ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>
+                  <div className="flex items-center gap-3"><item.icon className={`w-4 h-4 transition-transform ${!item.disabled && 'group-hover:scale-110'} ${item.color}`} />{item.label}</div>
+                  {item.disabled && <span className="text-[8px] bg-white/10 px-1.5 py-0.5 rounded text-gray-400 font-bold tracking-tighter uppercase">Soon</span>}
+                </button>
+              ))}
+            </div>
+          </div>
 
-              {item.alert && (
-                <div className="relative group/tooltip">
-                  <AlertCircle className="w-5 h-5 text-amber-500 animate-pulse drop-shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
-                  <div className="absolute left-full ml-3 px-3 py-1.5 bg-amber-900/90 border border-amber-500/30 text-amber-100 text-xs font-medium rounded-lg whitespace-nowrap opacity-0 group-hover/tooltip:opacity-100 pointer-events-none transition-opacity z-50 shadow-xl">
-                    Setup Required
-                  </div>
-                </div>
-              )}
-            </button>
-          ))}
-        </div>
-
-        <div className="p-4 border-t border-white/5">
-          <button onClick={onLogout} className="w-full flex items-center gap-3 text-sm text-gray-500 hover:text-red-400 px-4 py-3 transition-colors hover:bg-white/5 rounded-xl group">
-            <LogOut className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> <span>Sign Out</span>
+          <button onClick={() => { setActiveTab('settings'); setIsMobileOpen(false); }}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${activeTab === 'settings' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}>
+            <div className="flex items-center gap-3"><Settings className="w-5 h-5" /> Settings</div>
+            {needsConfig && <AlertCircle className="w-4 h-4 text-amber-500 animate-pulse" />}
           </button>
         </div>
+
+        {/* --- CREDITS WIDGET --- */}
+        <CreditsWidget 
+          amount={credits} 
+          onAddClick={() => setShowPricing(true)} 
+        />
       </aside>
 
-      <div className="flex-1 md:ml-64 bg-[#050508] min-h-screen flex flex-col w-full">
+      {/* --- HEADER --- */}
+      <div className="flex-1 md:ml-64 bg-[#050508] min-h-screen flex flex-col">
         <header className="h-20 border-b border-white/5 flex items-center justify-between px-6 md:px-10 bg-[#050508]/80 backdrop-blur-xl sticky top-0 z-30">
           <div className="flex items-center gap-4">
-            <button onClick={() => setIsMobileOpen(true)} className="md:hidden p-2 -ml-2 text-gray-400 hover:text-white"><Menu className="w-6 h-6" /></button>
-            <h2 className="text-xl font-bold text-white capitalize tracking-tight">{sidebarItems.find(i => i.id === activeTab)?.label}</h2>
+            <button onClick={() => setIsMobileOpen(true)} className="md:hidden text-gray-400"><Menu className="w-6 h-6" /></button>
+            <h2 className="text-xl font-bold text-white tracking-tight">
+              {[...mainItems, ...channelItems, {id:'settings', label:'Settings'}].find(i => i.id === activeTab)?.label}
+            </h2>
           </div>
-
-          <button onClick={() => setShowProfile(true)} className="group flex items-center gap-3 pl-1 pr-4 py-1 rounded-full bg-[#08090F] border border-white/5 hover:border-indigo-500/30 transition-all cursor-pointer">
+          
+          <button onClick={() => setShowProfile(true)} className="flex items-center gap-3 pl-1 pr-4 py-1 rounded-full bg-[#08090F] border border-white/5 hover:border-indigo-500/30 transition-all group">
             {renderAvatar(profileData, "sm")}
             <div className="hidden md:flex flex-col items-start">
-              <span className="text-xs font-bold text-white leading-tight group-hover:text-indigo-400 transition-colors">
-                {getDisplayName(profileData).split(' ')[0]}
-              </span>
-              <span className="text-[10px] text-gray-500 font-medium leading-tight">Admin</span>
+              <span className="text-xs font-bold text-white leading-tight group-hover:text-indigo-400 transition-colors">{getDisplayName(profileData).split(' ')[0]}</span>
+              <span className="text-[10px] text-gray-500 font-bold uppercase tracking-tighter">Admin</span>
             </div>
-            <div className={`hidden md:block w-1.5 h-1.5 rounded-full ml-1 shadow-lg ${needsConfig || needsKbConfig ? 'bg-amber-500 animate-pulse' : 'bg-green-500'}`}></div>
           </button>
         </header>
 
-        <main className="flex-1 p-4 md:p-10 w-full max-w-[100vw] overflow-x-hidden">
+        <main className="flex-1 p-4 md:p-10 w-full overflow-x-hidden">
           {renderContent()}
         </main>
       </div>

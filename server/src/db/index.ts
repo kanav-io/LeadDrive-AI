@@ -79,21 +79,22 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
     );
   `;
 
-  // 2. LEADS TABLE
+
   await sql`
-    CREATE TABLE IF NOT EXISTS leads (
-      id SERIAL PRIMARY KEY,
-      client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
-      lead_serial INTEGER NOT NULL,
-      lead_name TEXT NOT NULL,
-      lead_contact JSONB,
-      platform VARCHAR(20) NOT NULL DEFAULT 'whatsapp',
-      status TEXT DEFAULT 'new',
-      unlocked_until TIMESTAMP,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      CONSTRAINT uniq_client_serial UNIQUE (client_id, lead_serial) 
-    );
-  `;
+  CREATE TABLE IF NOT EXISTS leads (
+    id SERIAL PRIMARY KEY,
+    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+    lead_serial INTEGER NOT NULL,
+    lead_name TEXT NOT NULL,
+    lead_contact JSONB ,
+    platform VARCHAR(20) NOT NULL DEFAULT 'whatsapp',
+    source TEXT NOT NULL DEFAULT 'manual',
+    status TEXT DEFAULT 'New',
+    unlocked_until TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uniq_client_lead_serial UNIQUE (client_id, lead_serial)
+  );
+`;
 
   // 3. MESSAGES TABLE
   await sql`
