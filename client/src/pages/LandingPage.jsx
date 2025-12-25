@@ -801,7 +801,7 @@ const Footer = () => (
       <div className="flex flex-col md:flex-row items-center justify-center gap-8 mb-12">
         <a href="mailto:contact@kwalify.ai" className="flex items-center gap-2 text-white hover:text-indigo-400 transition-colors">
           <Mail size={18} className="text-indigo-400" />
-          <span>contact@kwalify.ai</span>
+          <span>kwalify.ai@gmail.com</span>
         </a>
         <a href="tel:+919999999999" className="flex items-center gap-2 text-white hover:text-indigo-400 transition-colors">
           <Phone size={18} className="text-indigo-400" />
