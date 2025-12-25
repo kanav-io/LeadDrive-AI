@@ -24,6 +24,13 @@ import {
   CreditCard
 } from 'lucide-react';
 
+/* --- ANALYTICS HELPER --- */
+const trackEvent = (action, params) => {
+  if (typeof window !== 'undefined' && window.gtag) {
+    window.gtag('event', action, params);
+  }
+};
+
 /* --- UI PRIMITIVES --- */
 
 const Button = ({ children, variant = 'primary', className = '', onClick, ...props }) => {
@@ -103,6 +110,7 @@ const Navbar = ({ onLogin, onSignup }) => (
 
 const Hero = ({ onSignup }) => {
   const scrollToCalculator = () => {
+    trackEvent('view_item', { item_name: 'ROI Calculator' });
     const element = document.getElementById('calculator');
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
@@ -175,7 +183,11 @@ const ChannelMatrix = () => (
           { icon: Smartphone, name: "SMS", desc: "High Open-Rate Texts", color: "text-indigo-400", bg: "bg-indigo-400/10" },
           { icon: Mail, name: "Email", desc: "Cold Outreach & Follow-ups", color: "text-gray-400", bg: "bg-white/5" },
         ].map((channel, i) => (
-          <div key={i} className="p-6 rounded-2xl bg-[#0F111A] border border-white/5 hover:border-white/20 transition-all hover:-translate-y-1">
+          <div 
+            key={i} 
+            onClick={() => trackEvent('view_channel', { channel_name: channel.name })}
+            className="p-6 rounded-2xl bg-[#0F111A] border border-white/5 hover:border-white/20 transition-all hover:-translate-y-1 cursor-pointer"
+          >
             <div className={`w-12 h-12 rounded-xl ${channel.bg} flex items-center justify-center mb-4`}>
               <channel.icon className={`w-6 h-6 ${channel.color}`} />
             </div>
