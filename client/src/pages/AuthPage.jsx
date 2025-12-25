@@ -207,6 +207,7 @@ const AuthPage = ({ onLoginSuccess, onBack }) => {
               label="Work Email"
               placeholder="name@company.com"
               type="email"
+              data-clarity-unmask="true"
               value={formData.email}
               onChange={handleChange}
               error={fieldErrors.email}
