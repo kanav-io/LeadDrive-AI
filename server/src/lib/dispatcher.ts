@@ -1,54 +1,57 @@
 import { sendToMeta } from './whatsapp';
 import { sendToTelegram } from './telegram';
 import { sendToInstagram } from './instagram'; 
-import { sendToTwilio } from './sms';
-import { sendToEmail } from './email'; 
 
-export type Platform = 'telegram' | 'whatsapp' | 'instagram' | 'sms' | 'email';
+export type Platform = 'telegram' | 'whatsapp' | 'instagram' ;
 
 export async function dispatchMessage(
   platform: Platform, 
-  credentials: any, // This is client.integrations from your DB
+  integrations: any, // This is 'client.integrations' from your DB
   to: string, 
   text: string
 ) {
   console.log(`[Dispatcher] 🚀 Routing message via ${platform}...`);
 
-  if (!credentials) {
-    throw new Error(`[Dispatcher] No credentials provided for platform: ${platform}`);
+  if (!integrations) {
+    throw new Error(`[Dispatcher] No integrations config provided.`);
   }
 
   switch (platform) {
+    // ====================================================
+    // 🔵 TELEGRAM
+    // ====================================================
     case 'telegram':
-      // Schema Key: telegramBotToken
-      const tgToken = credentials.telegramBotToken;
-      if (!tgToken) throw new Error("Telegram Bot Token missing in DB (telegramBotToken)");
+      // ✅ FIX: Access nested 'telegram' object first
+      const tgToken = integrations.telegram?.botToken;
+      
+      if (!tgToken) {
+        throw new Error("Telegram Bot Token missing. Expected path: integrations.telegram.botToken");
+      }
+      
       await sendToTelegram(to, text, tgToken.trim());
       break;
 
-    case 'sms':
-      // ✅ TWILIO FIX: Matching your Zod Schema keys exactly
-      // Schema Keys: twilioAccountSid, twilioAuthToken, twilioPhoneNumber
-      if (!credentials.twilioAccountSid || !credentials.twilioAuthToken || !credentials.twilioPhoneNumber) {
-        throw new Error("Missing Twilio credentials in DB (SID, Token, or Phone Number)");
+    // ====================================================
+    // 📸 INSTAGRAM
+    // ====================================================
+    case 'instagram':
+      // ✅ FIX: Access nested 'instagram' object
+      const igToken = integrations.instagram?.accessToken;
+      
+      if (!igToken) {
+        throw new Error("Instagram Access Token missing. Expected path: integrations.instagram.accessToken");
       }
-
-      await sendToTwilio(to, text, {
-        accountSid: credentials.twilioAccountSid,
-        authToken: credentials.twilioAuthToken,
-        fromNumber: credentials.twilioPhoneNumber
-      });
+      
+      // Pass the specific credentials needed for Instagram
+      await sendToInstagram(to, text, igToken.trim());
       break;
 
+    // ====================================================
+    // 🟢 WHATSAPP
+    // ====================================================
     case 'whatsapp':
-      // Meta usually requires phoneId and accessToken. 
-      // Ensure these are saved in your integrations JSON accordingly.
-      await sendToMeta(to, text, credentials);
-      break;
-
-    case 'email':
-      // Schema Keys: emailProvider, smtpHost, smtpPort, smtpUser, smtpPass
-      await sendToEmail(to, "New Message from AI Agent", text, credentials);
+      // Ensure 'sendToMeta' knows how to parse your specific structure
+      await sendToMeta(to, text, integrations);
       break;
 
     default:

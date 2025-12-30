@@ -163,7 +163,9 @@ const InfoRow = ({ icon: Icon, label, value }) => {
 
 /* --- MAIN LAYOUT COMPONENT --- */
 const DashboardLayout = ({ onLogout }) => {
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(() => {
+    return localStorage.getItem('kwalify_active_tab') || 'overview';
+  });
   const [showProfile, setShowProfile] = useState(false);
   const [showPricing, setShowPricing] = useState(false); // Modal State
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -175,12 +177,21 @@ const DashboardLayout = ({ onLogout }) => {
 
   const isFilled = (val) => val && val.toString().trim().length > 0;
 
+  const isFetching = React.useRef(false);
+
   const fetchAllStatus = async () => {
+    if (isFetching.current) return;
+    isFetching.current = true;
+
     try {
       const token = localStorage.getItem('token');
       if (!token) return;
 
-      const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+      const headers = { 
+        'Authorization': `Bearer ${token}`, 
+        'Content-Type': 'application/json' 
+      };
+
       const [settingsRes, kbRes, creditsRes] = await Promise.all([
         apiFetch('/api/client/settings', { headers }),
         apiFetch('/api/client/knowledgebase', { headers }),
@@ -216,10 +227,16 @@ const DashboardLayout = ({ onLogout }) => {
       }
     } catch (error) {
       console.error("Dashboard Sync Error:", error);
+    } finally {
+      isFetching.current = false;
     }
   };
 
-  useEffect(() => { fetchAllStatus(); }, [activeTab]);
+  useEffect(() => { fetchAllStatus(); }, []);
+
+  useEffect(() => {
+    localStorage.setItem('kwalify_active_tab', activeTab);
+  }, [activeTab]);
 
   const mainItems = [
     { id: 'overview', icon: BarChart3, label: 'Overview' },
@@ -228,8 +245,8 @@ const DashboardLayout = ({ onLogout }) => {
   ];
 
   const channelItems = [
-    { id: 'telegram', icon: Send, label: 'Telegram Bot', color: 'text-[#229ED9]' },
-    { id: 'instagram', icon: Instagram, label: 'Instagram DM', color: 'text-[#E1306C]' },
+    { id: 'telegram', icon: Send, label: 'Telegram', color: 'text-[#229ED9]' },
+    { id: 'instagram', icon: Instagram, label: 'Instagram', color: 'text-[#E1306C]' },
     { id: 'whatsapp', icon: WhatsAppLogo, label: 'WhatsApp', color: 'text-[#25D366]' },
     { id: 'sms', icon: Phone, label: 'SMS Business', color: 'text-amber-500', disabled: true },
     { id: 'email', icon: Mail, label: 'Email Outreach', color: 'text-blue-400', disabled: true },

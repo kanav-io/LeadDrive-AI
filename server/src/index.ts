@@ -27,7 +27,10 @@ if (!jwtSecret) {
   process.exit(1);
 }
 
-const server = Fastify({ logger: true });
+const server = Fastify({ 
+  logger: true,
+  ignoreTrailingSlash: true
+ });
 
 async function bootstrap() {
   await server.register(cors, { origin: true });
@@ -96,6 +99,7 @@ async function bootstrap() {
     }
   };
   process.on('SIGINT', () => shutdown('SIGINT'));
+
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 

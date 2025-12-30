@@ -1,4 +1,4 @@
-export const SUPPORTED_PLATFORMS = ['whatsapp', 'email', 'sms', 'telegram'] as const;
+export const SUPPORTED_PLATFORMS = ['whatsapp', 'email', 'sms', 'telegram', 'instagram'] as const;
 
 export type PlatformType = typeof SUPPORTED_PLATFORMS[number];
 

@@ -177,10 +177,10 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
       {/* --- RIGHT SIDE: ACTION (The Form) --- */}
       <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 lg:p-24 relative bg-[#050508]">
 
-        {/* Back Button */}
+        {/* Back Button - FIXED: Relative on mobile to prevent collision, Absolute on Desktop */}
         <button
           onClick={onBack}
-          className="absolute top-8 left-8 lg:top-12 lg:left-12 flex items-center gap-2 text-gray-500 hover:text-white transition-colors group"
+          className="relative lg:absolute mb-8 lg:mb-0 lg:top-12 lg:left-12 self-start flex items-center gap-2 text-gray-500 hover:text-white transition-colors group"
         >
           <div className="p-2 rounded-full bg-white/5 border border-white/5 group-hover:border-white/20 transition-all">
             <ArrowLeft size={16} />

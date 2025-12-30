@@ -9,48 +9,120 @@ import {
 import { apiFetch } from '../../../utils/api';
 import Card from '../../../components/ui/Card';
 import Button from '../../../components/ui/Button';
-import Input from '../../../components/ui/Input';
+import InputGroup from '../../../components/ui/InputGroup';
 import Badge from '../../../components/ui/Badge';
 
 // --- COMPONENT: LEAD FORM MODAL (Manual Add/Edit) ---
 const LeadFormModal = ({ initialData, onClose, onSuccess }) => {
   const isEdit = !!initialData;
-  const [formData, setFormData] = useState({ name: initialData?.name || '', phone: initialData?.phone || '' });
+  
+  // Correctly mapping data for the form
+  const [formData, setFormData] = useState({ 
+    name: initialData?.name || '', 
+    phone: initialData?.leadContact?.phone || initialData?.phone || '' 
+  });
+  
+  const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setErrors({});
+
     try {
       const token = localStorage.getItem('token');
       const url = isEdit ? `/api/client/leads/${initialData.id}` : '/api/client/leads';
       const method = isEdit ? 'PUT' : 'POST';
+      
       const res = await apiFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ ...formData, platform: 'whatsapp', source: 'manual' })
+        body: JSON.stringify({ ...formData, platform: 'whatsapp' })
       });
-      if (res.ok) { onSuccess(); onClose(); }
-      else { const data = await res.json(); setError(data.error || "Failed"); }
-    } catch (err) { setError("Network error."); } finally { setLoading(false); }
+
+      const data = await res.json();
+
+      if (res.ok) {
+        onSuccess();
+        onClose();
+      } else {
+        if (data.details) {
+          const mappedErrors = {};
+          // Mapping Zod formatted errors to individual fields
+          Object.entries(data.details).forEach(([key, value]) => {
+            if (value._errors && value._errors.length > 0) {
+              mappedErrors[key] = value._errors[0];
+            }
+          });
+          setErrors(mappedErrors);
+        } else {
+          setErrors({ general: data.error || "Failed" });
+        }
+      }
+    } catch (err) {
+      setErrors({ general: "Network error." });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#0F111A] border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
+      
+      <div className="bg-[#0F111A] border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl relative animate-in zoom-in-95 duration-200">
         <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-bold text-white tracking-tight">{isEdit ? 'Edit Contact' : 'Add New Contact'}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-white transition-colors"><X className="w-5 h-5"/></button>
+          <h3 className="text-xl font-bold text-white tracking-tight">
+            {isEdit ? 'Edit Contact' : 'Add New Contact'}
+          </h3>
+          <button onClick={onClose} className="text-gray-500 hover:text-white transition-colors">
+            <X className="w-5 h-5"/>
+          </button>
         </div>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input label="Full Name" placeholder="John Doe" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required />
-          <Input label="Phone Number" placeholder="+91..." value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} required />
-          {error && <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-xs rounded-lg">{error}</div>}
+  
+        {/* ADDED noValidate HERE */}
+        <form onSubmit={handleSubmit} className="space-y-1" noValidate>
+          <InputGroup 
+            label={
+              <span className="flex items-center gap-1">
+                Full Name <span className="text-red-500 font-bold">*</span>
+              </span>
+            }
+            placeholder="John Doe"
+            value={formData.name} 
+            error={errors.name} // This will now show "Name is required" from Zod
+            onChange={e => {
+                setFormData({...formData, name: e.target.value});
+                if(errors.name) setErrors(prev => ({...prev, name: null}));
+            }} 
+          />
+          <InputGroup 
+            label={
+              <span className="flex items-center gap-1">
+                Phone Number <span className="text-red-500 font-bold">*</span>
+              </span>
+            }
+            placeholder="+91..."
+            value={formData.phone} 
+            error={errors.phone} // This will show your custom Zod phone error
+            onChange={e => {
+                setFormData({...formData, phone: e.target.value});
+                if(errors.phone) setErrors(prev => ({...prev, phone: null}));
+            }} 
+          />
+  
+          {errors.general && (
+            <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-[11px] rounded-lg mb-4 flex items-center gap-2">
+              <AlertCircle size={14} /> {errors.general}
+            </div>
+          )}
+  
           <div className="flex gap-3 pt-4 border-t border-white/5">
             <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={loading} className="flex-1">{loading ? <Loader2 className="animate-spin w-4 h-4"/> : (isEdit ? 'Save Changes' : 'Add Contact')}</Button>
+            <Button type="submit" disabled={loading} className="flex-1">
+              {loading ? <Loader2 className="animate-spin w-4 h-4 mx-auto"/> : (isEdit ? 'Save Changes' : 'Add Contact')}
+            </Button>
           </div>
         </form>
       </div>
@@ -214,7 +286,6 @@ const WhatsAppPage = () => {
       {/* HEADER */}
       <div className="flex flex-col md:flex-row justify-between items-end bg-[#08090F] border border-white/5 p-6 rounded-[24px] gap-4">
         <div className="flex items-center gap-5">
-            {/* UPDATED LOGO: Use Official WhatsApp SVG */}
             <div className="w-14 h-14 bg-[#25D366]/10 rounded-2xl border border-[#25D366]/20 flex items-center justify-center p-3">
                <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp Logo" className="w-full h-full object-contain" />
             </div>
@@ -229,11 +300,7 @@ const WhatsAppPage = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        
-        {/* LEFT 2/3: CLEAN CONNECTION UI */}
         <div className="lg:col-span-2 space-y-6">
-            
-            {/* 1. System Health Grid (Updated for responsiveness) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-[#08090F] border border-white/5 rounded-2xl p-5 flex flex-col justify-between h-32 hover:border-white/10 transition-colors">
                     <div className="flex justify-between items-start">
@@ -267,7 +334,6 @@ const WhatsAppPage = () => {
                 </div>
             </div>
 
-            {/* 2. Device Linking Placeholder */}
             <div className="bg-[#08090F] border border-white/5 rounded-[24px] p-8 flex flex-col md:flex-row items-center gap-8 shadow-sm">
                 <div className="bg-white p-3 rounded-2xl shrink-0">
                     <QrCode size={140} className="text-black opacity-90" />
@@ -297,7 +363,6 @@ const WhatsAppPage = () => {
             </div>
         </div>
 
-        {/* RIGHT 1/3: TARGET AUDIENCE (UPDATED NAME) */}
         <div className="lg:col-span-1">
           <div className="bg-[#08090F] border border-white/5 rounded-[24px] overflow-hidden flex flex-col h-[550px] shadow-2xl">
             <div className="px-6 py-5 border-b border-white/5 flex justify-between items-center bg-[#0F111A]">
@@ -342,7 +407,6 @@ const WhatsAppPage = () => {
                           <td className="px-6 py-4 text-right relative pr-6">
                              <button onClick={(e) => { e.stopPropagation(); setActiveMenuId(activeMenuId === lead.id ? null : lead.id); }} className="p-1.5 rounded-lg text-gray-600 hover:text-white transition-all"><MoreVertical size={16} /></button>
                              
-                             {/* VERTICAL MENU */}
                              {activeMenuId === lead.id && (
                                <div className="absolute right-8 top-8 w-28 bg-[#0F111A] border border-white/10 rounded-xl shadow-2xl z-[160] flex flex-col overflow-hidden animate-in zoom-in-95 origin-top-right">
                                  <button onClick={() => setLeadModal({ show: true, data: lead })} className="w-full text-left px-4 py-3 text-[10px] font-bold uppercase text-gray-300 hover:bg-white/5 flex items-center gap-2 border-b border-white/5"><Pencil size={12} /> Edit</button>
@@ -361,7 +425,6 @@ const WhatsAppPage = () => {
             </div>
           </div>
         </div>
-
       </div>
 
       {showImport && <ImportModal onClose={() => setShowImport(false)} onSuccess={loadLeads} />}

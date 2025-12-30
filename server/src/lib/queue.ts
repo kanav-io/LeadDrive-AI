@@ -1,18 +1,29 @@
 import { Queue } from 'bullmq';
-import connection from '../config/redis'; // Importing the file we just made above
+import connection from '../config/redis';
 
-// We give the queue a name so the Worker knows where to look
 export const QUEUE_NAME = 'incoming-messages';
 
 export const messageQueue = new Queue(QUEUE_NAME, {
-  connection, // Use the shared connection
+  connection,
   defaultJobOptions: {
-    attempts: 5, // If the AI fails, try 5 times
+    attempts: 3,
     backoff: { 
       type: 'exponential', 
-      delay: 10000 // Wait 10s, then 20s, then 40s between tries
+      delay: 10000 
     },
-    removeOnComplete: true, // Auto-delete finished jobs to keep Redis clean
-    removeOnFail: false     // Keep failed jobs so you can inspect them
+
+    removeOnComplete: {
+      count: 500, // Keep last 500 successful jobs
+      age: 24 * 3600 // or keep for 24 hours
+    },
+
+    removeOnFail: {
+      count: 1000 // Keep the last 1000 failures for inspection
+    }
   }
+});
+
+
+messageQueue.on('error', (err) => {
+  console.error(`❌ BullMQ Queue Error [${QUEUE_NAME}]:`, err);
 });

@@ -10,6 +10,10 @@ export default defineConfig({
     },
   },
   server: {
+    // ALLOW NGROK TO ACCESS YOUR APP
+    allowedHosts: [
+      'athrill-physiologically-kamala.ngrok-free.dev'
+    ],
     port: 3000, // Frontend runs here
     proxy: {
       // The Bridge: Any request starting with /api goes to the backend

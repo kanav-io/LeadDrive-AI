@@ -136,8 +136,8 @@ const AgentConfigSchema = z.object({
 
 // --- ADMIN PROFILE ---
 const ProfileUpdateSchema = z.object({
-  fullName: z.string().trim().min(1, "Full Name required"),
-  email: z.string().trim().email("Invalid system email"),
+  fullName: z.string().trim().min(1, "Name required"),
+  email: z.string().trim().email("Invalid admin email"),
   jobTitle: z.string().trim().optional().or(z.literal('')),
   phone: z.string().trim().optional().or(z.literal('')),
   companyName: z.string().trim().min(1, "Organization required"),
@@ -164,10 +164,13 @@ export const ChangePasswordSchema = z.object({
 // 1. BASE OBJECT
 export const LeadInputBase = z.object({
   name: z.string().trim().min(1, "Name is required"),
-  phone: z.string().trim().min(5, "Phone number required"), 
-  email: z.string().trim().email().optional().or(z.literal('')),
-  platform: z.string().default('whatsapp'),
-  source: z.enum(['auto', 'manual']).default('manual'),
+  phone: z
+    .string()
+    .trim()
+    .min(5, "Phone number too short")
+    // This regex allows an optional '+' followed by only digits
+    .regex(/^\+?[0-9]+$/, "Invalid phone number format"),
+  platform: z.enum([...SUPPORTED_PLATFORMS] as [string, ...string[]]),
 });
 
 export const LeadInputSchema = LeadInputBase;

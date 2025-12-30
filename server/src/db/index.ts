@@ -88,7 +88,7 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
     lead_name TEXT NOT NULL,
     lead_contact JSONB ,
     platform VARCHAR(20) NOT NULL DEFAULT 'whatsapp',
-    source TEXT NOT NULL DEFAULT 'manual',
+    source TEXT NOT NULL DEFAULT 'outbound',
     status TEXT DEFAULT 'New',
     unlocked_until TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,

@@ -9,21 +9,34 @@ const telegramRoutes: FastifyPluginAsync = async (server) => {
     return Number((req.user as any).userId);
   }
 
-  // POST /verify - Connects the bot
   server.post('/verify', async (req, reply) => {
     const clientId = getClientId(req);
     const { token } = req.body as { token: string };
 
     try {
-      // 1. Verify Token with Telegram
       const res = await fetch(`https://api.telegram.org/bot${token}/getMe`);
       const data: any = await res.json();
       
-      if (!res.ok || !data.ok) return reply.code(400).send({ error: "Invalid Token" });
+      if (!res.ok || !data.ok) {
+        return reply.code(400).send({ error: "Invalid Token" });
+      }
 
       const bot = data.result;
+      const webhookUrl = `${process.env.BACKEND_URL}/api/webhooks/${clientId}/telegram`; 
+      
+      const webhookRes = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: webhookUrl })
+      });
+      
+      const webhookData: any = await webhookRes.json();
 
-      // 2. Save to DB
+      if (!webhookData.ok) {
+        server.log.error(`Telegram Webhook Failed: ${webhookData.description}`);
+        return reply.code(502).send({ error: `Telegram refused webhook: ${webhookData.description}` });
+      }
+
       await (server as any).db.execute(sql`
         UPDATE clients SET integrations = jsonb_set(COALESCE(integrations, '{}'::jsonb), '{telegram}', ${JSON.stringify({
           enabled: true, 
@@ -33,33 +46,27 @@ const telegramRoutes: FastifyPluginAsync = async (server) => {
         })}::jsonb, true) WHERE id = ${clientId}
       `);
 
-      // 3. Register Webhook (FIXED URL STRUCTURE)
-      // Must match: /:clientId/telegram defined in webhook.ts
-      const webhookUrl = `${process.env.BACKEND_URL}/api/webhooks/${clientId}/telegram`; 
-      
-      await fetch(`https://api.telegram.org/bot${token}/setWebhook?url=${webhookUrl}`);
+      return reply.send({ 
+        success: true, 
+        botDetails: { username: bot.username, name: bot.first_name } 
+      });
 
-      return reply.send({ success: true, botDetails: { username: bot.username, name: bot.first_name } });
     } catch (err) { 
-      console.error(err);
+      server.log.error(err);
       return reply.code(500).send({ error: "Internal Error" }); 
     }
   });
 
-  // DELETE /disconnect - Removes the bot
   server.delete('/disconnect', async (req, reply) => {
     const clientId = getClientId(req);
     try {
-      // 1. Get existing token to delete webhook
       const rows = await server.db.select({ integrations: clients.integrations }).from(clients).where(eq(clients.id, clientId)).limit(1);
       const token = (rows[0]?.integrations as any)?.telegram?.botToken;
       
       if (token) {
-        // Tell Telegram to stop sending messages
         await fetch(`https://api.telegram.org/bot${token}/deleteWebhook`).catch(() => {});
       }
 
-      // 2. Remove from DB
       await (server as any).db.execute(sql`
         UPDATE clients SET integrations = COALESCE(integrations, '{}'::jsonb) - 'telegram' WHERE id = ${clientId}
       `);

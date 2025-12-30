@@ -1,87 +1,140 @@
 import { FastifyInstance } from 'fastify';
+import { sql } from 'drizzle-orm';
 import { messageQueue } from '../lib/queue';
 
+interface MetaQuery {
+  'hub.mode'?: string;
+  'hub.verify_token'?: string;
+  'hub.challenge'?: string;
+}
+
 export default async function webhookRoutes(server: FastifyInstance) {
+  server.log.info("🔌 Webhook Routes Plugin Loaded");
 
   // =========================================
-  // 🔵 TELEGRAM WEBHOOK (JSON)
-  // URL: POST /:clientId/telegram
+  // 🔵 TELEGRAM WEBHOOK (Per Client)
   // =========================================
+  // Route: /api/webhooks/:clientId/telegram
   server.post<{ Params: { clientId: string } }>('/:clientId/telegram', async (req, reply) => {
     const { clientId } = req.params;
     const body = req.body as any;
-    const message = body.message;
+    const message = body.message || body.edited_message;
 
     if (message?.text) {
-      console.log(`📩 [Telegram] ${clientId} msg from ${message.chat.id}`);
+      // Extract User Info for the DB 'lead_name' column
+      const meta = {
+        messageId: message.message_id,
+        username: message.from?.username,       
+        firstName: message.from?.first_name,    
+        lastName: message.from?.last_name       
+      };
+
       await messageQueue.add('telegram-msg', {
         clientId,
         platform: 'telegram',
         from: String(message.chat.id),
-        text: message.text
+        text: message.text,
+        metadata: meta 
+      }, { 
+        // 🛡️ Idempotency: Prevents duplicate replies if Telegram retries
+        jobId: `tg-${message.message_id}` 
       }); 
     }
-    return { status: 'ok' };
+    
+    return reply.code(200).send({ status: 'ok' });
   });
 
   // =========================================
-  // 🟢 WHATSAPP & INSTAGRAM WEBHOOKS (Meta)
-  // URL: GET/POST /:clientId/whatsapp
-  // URL: GET/POST /:clientId/instagram
+  // 📸 INSTAGRAM WEBHOOK
   // =========================================
   
-  // Shared Meta Verification Handler
-  const verifyMeta = async (req: any, reply: any) => {
-    const mode = req.query['hub.mode'];
-    const token = req.query['hub.verify_token'];
-    const challenge = req.query['hub.challenge'];
+  // Verification Endpoint
+  server.get<{ Querystring: MetaQuery }>('/instagram', async (req, reply) => {
+    const { 'hub.mode': mode, 'hub.verify_token': token, 'hub.challenge': challenge } = req.query;
     
-    // In production, ensure META_VERIFY_TOKEN is set in your .env
     if (mode === 'subscribe' && token === process.env.META_VERIFY_TOKEN) {
-      return reply.code(200).send(challenge);
+      return reply.code(200).header('Content-Type', 'text/plain').send(challenge);
     }
     return reply.code(403).send('Forbidden');
-  };
-
-  // Verification Routes
-  server.get<{ Params: { clientId: string } }>('/:clientId/whatsapp', verifyMeta);
-  server.get<{ Params: { clientId: string } }>('/:clientId/instagram', verifyMeta);
-
-  // WhatsApp Incoming
-  server.post<{ Params: { clientId: string } }>('/:clientId/whatsapp', async (req, reply) => {
-    const { clientId } = req.params;
-    const body = req.body as any;
-    const message = body.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
-
-    if (message?.type === 'text') {
-      console.log(`📩 [WhatsApp] ${clientId} msg from ${message.from}`);
-      await messageQueue.add('whatsapp-msg', {
-        clientId,
-        platform: 'whatsapp',
-        from: message.from,
-        text: message.text.body
-      });
-    }
-    return { status: 'received' };
   });
 
-  // Instagram Incoming
-  server.post<{ Params: { clientId: string } }>('/:clientId/instagram', async (req, reply) => {
-    const { clientId } = req.params;
+  // Event Receiver
+  server.post('/instagram', async (req, reply) => {
     const body = req.body as any;
-    
-    // Instagram messaging payload structure
-    const messaging = body.entry?.[0]?.messaging?.[0];
+    if (body.object !== 'instagram') return reply.code(404).send();
 
-    if (messaging?.message?.text) {
-      console.log(`📩 [Instagram] ${clientId} msg from ${messaging.sender.id}`);
-      await messageQueue.add('instagram-msg', {
-        clientId,
-        platform: 'instagram',
-        from: messaging.sender.id, // IGSID (Instagram Scoped ID)
-        text: messaging.message.text
-      });
+    const entries = body.entry || [];
+
+    for (const entry of entries) {
+      const instagramId = entry.id;
+
+      // Optimize: Stop looking after finding 1 match
+      const [client]: any = await (server as any).db.execute(sql`
+        SELECT id FROM clients 
+        WHERE integrations->'instagram'->>'instagramId' = ${instagramId}
+        LIMIT 1
+      `);
+
+      if (!client) {
+        // Log warning but don't crash
+        server.log.warn(`No client found for Instagram ID: ${instagramId}`);
+        continue;
+      }
+      
+      const clientId = String(client.id);
+      const messagingEvents = entry.messaging || [];
+      const changes = entry.changes || [];
+
+      // 1. Messaging Events
+      for (const event of messagingEvents) {
+        if (event.message?.is_echo) continue;
+
+        const baseData = {
+          clientId,
+          platform: 'instagram',
+          from: event.sender.id,
+          // Instagram doesn't send names in webhooks, so we pass minimal metadata
+          metadata: { mid: event.message?.mid || event.postback?.mid, instagramId }
+        };
+
+        if (event.message?.text) {
+          await messageQueue.add('instagram-msg', {
+            ...baseData,
+            text: event.message.quick_reply?.payload || event.message.text
+          }, { jobId: event.message.mid });
+        } else if (event.postback) {
+          await messageQueue.add('instagram-msg', {
+            ...baseData,
+            text: event.postback.title,
+            metadata: { ...baseData.metadata, payload: event.postback.payload, type: 'postback' }
+          }, { jobId: event.postback.mid });
+        } else if (event.message?.attachments) {
+          for (const attachment of event.message.attachments) {
+            if (attachment.type === 'story_mention') {
+              await messageQueue.add('instagram-msg', {
+                ...baseData,
+                text: "[Story Mentioned You]",
+                metadata: { ...baseData.metadata, url: attachment.payload.url, type: 'story_mention' }
+              }, { jobId: event.message.mid });
+            }
+          }
+        }
+      }
+
+      // 2. Comments
+      for (const change of changes) {
+        if (change.field === 'comments' && change.value?.from?.id !== instagramId) {
+          await messageQueue.add('instagram-comment', {
+            clientId,
+            platform: 'instagram',
+            from: change.value.from.id,
+            text: change.value.text,
+            metadata: { comment_id: change.value.id, instagramId }
+          }, { jobId: change.value.id });
+        }
+      }
     }
-    return { status: 'received' };
+
+    return reply.code(200).send('EVENT_RECEIVED');
   });
 }

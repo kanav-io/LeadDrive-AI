@@ -6,13 +6,14 @@ import {
   Lock,
   AlertTriangle,
   BarChart3,
-  Globe
+  Globe,
+  ShieldCheck // Added import
 } from 'lucide-react';
 
 import { extractValidationErrors } from '../utils/formUtils';
 import { apiFetch } from '../utils/api';
 
-/* --- Internal UI Components (Same as Signup for consistency) --- */
+/* --- Internal UI Components --- */
 
 const InputField = ({ label, error, icon: Icon, ...props }) => (
   <div className="space-y-2">
@@ -45,7 +46,7 @@ const InputField = ({ label, error, icon: Icon, ...props }) => (
   </div>
 );
 
-const AuthPage = ({ onLoginSuccess, onBack }) => {
+const AuthPage = ({ onLoginSuccess, onBack, onNavigateToSignup }) => {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [isLoading, setIsLoading] = useState(false);
   const [globalError, setGlobalError] = useState('');
@@ -178,7 +179,7 @@ const AuthPage = ({ onLoginSuccess, onBack }) => {
         {/* Back Button */}
         <button
           onClick={onBack}
-          className="absolute top-8 left-8 lg:top-12 lg:left-12 flex items-center gap-2 text-gray-500 hover:text-white transition-colors group"
+          className="relative lg:absolute mb-8 lg:mb-0 lg:top-12 lg:left-12 self-start flex items-center gap-2 text-gray-500 hover:text-white transition-colors group"
         >
           <div className="p-2 rounded-full bg-white/5 border border-white/5 group-hover:border-white/20 transition-all">
             <ArrowLeft size={16} />
@@ -207,6 +208,7 @@ const AuthPage = ({ onLoginSuccess, onBack }) => {
               label="Work Email"
               placeholder="name@company.com"
               type="email"
+              data-clarity-unmask="true"
               value={formData.email}
               onChange={handleChange}
               error={fieldErrors.email}
@@ -248,7 +250,7 @@ const AuthPage = ({ onLoginSuccess, onBack }) => {
                 Don't have an account?{' '}
                 <button
                   type="button"
-                  onClick={onBack} // Assuming onBack might lead to Landing Page where Sign Up is
+                  onClick={onNavigateToSignup}
                   className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors"
                 >
                   Create one
@@ -256,6 +258,12 @@ const AuthPage = ({ onLoginSuccess, onBack }) => {
               </p>
             </div>
           </form>
+
+          {/* ADDED: Encryption Footer */}
+          <div className="mt-12 pt-6 border-t border-white/5 flex justify-center items-center gap-2 text-gray-600 text-xs">
+            <ShieldCheck size={14} className="text-green-500/60" />
+            <span>Bank-grade AES-256 Encryption</span>
+          </div>
         </div>
       </div>
     </div>

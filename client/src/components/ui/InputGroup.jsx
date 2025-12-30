@@ -8,16 +8,13 @@ const InputGroup = ({
   onChange, 
   multiline = false, 
   error, 
+  required,
   ...props 
 }) => (
   <div className="mb-4">
+    {/* Label remains on top */}
     <div className="flex justify-between items-center mb-1.5">
       <label className="block text-sm font-medium text-gray-400">{label}</label>
-      {error && (
-        <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider animate-in fade-in slide-in-from-right-1">
-          {error}
-        </span>
-      )}
     </div>
 
     {multiline ? (
@@ -39,6 +36,13 @@ const InputGroup = ({
         onChange={onChange}
         {...props} 
       />
+    )}
+
+    {/* ERROR MESSAGE NOW AT THE BOTTOM */}
+    {error && (
+      <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider mt-1.5 block animate-in fade-in slide-in-from-top-1">
+        {error}
+      </span>
     )}
   </div>
 );

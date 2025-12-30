@@ -5,12 +5,14 @@ import { clients } from '../db/schema';
 import { IntegrationsSchema } from '../schemas'; 
 
 import telegramRoutes from './telegramRoutes';
+import instagramRoutes from './instagramRoutes';
 
 export type IntegrationsDto = z.infer<typeof IntegrationsSchema>;
 
 const integrationsRoutes: FastifyPluginAsync = async (server) => {
   // Require authentication for all Integration routes
   await server.register(telegramRoutes, { prefix: '/telegram' });
+  await server.register(instagramRoutes, { prefix: '/instagram' });
 
   server.addHook('preHandler', server.authenticate);
 

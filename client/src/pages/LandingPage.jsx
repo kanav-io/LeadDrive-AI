@@ -21,13 +21,15 @@ import {
   Layers,
   ArrowRight,
   Users,
-  CreditCard
+  CreditCard,
+  ShieldCheck
 } from 'lucide-react';
 
 /* --- UI PRIMITIVES --- */
 
 const Button = ({ children, variant = 'primary', className = '', onClick, ...props }) => {
-  const baseStyles = "inline-flex items-center justify-center font-medium transition-all duration-300 rounded-xl active:scale-95 px-8 py-4 text-base";
+  // Mobile: Compact padding (px-6 py-3). Desktop: Standard (px-8 py-4).
+  const baseStyles = "inline-flex items-center justify-center font-medium transition-all duration-300 rounded-xl active:scale-95 px-6 py-3 md:px-8 md:py-4 text-sm md:text-base";
 
   const variants = {
     primary: "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/30 border border-indigo-400/20",
@@ -48,16 +50,18 @@ const Button = ({ children, variant = 'primary', className = '', onClick, ...pro
 };
 
 const SectionHeading = ({ badge, title, subtitle, align = 'center' }) => (
-  <div className={`mb-16 ${align === 'center' ? 'text-center' : 'text-left'} max-w-4xl mx-auto`}>
+  // Mobile: Less bottom margin (mb-10). Desktop: Standard (mb-16).
+  <div className={`mb-10 md:mb-16 ${align === 'center' ? 'text-center' : 'text-left'} max-w-4xl mx-auto px-2`}>
     {badge && (
-      <div className={`inline-flex items-center px-3 py-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 text-xs font-bold uppercase tracking-wider mb-6 ${align === 'center' ? 'mx-auto' : ''}`}>
+      <div className={`inline-flex items-center px-3 py-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 text-[10px] md:text-xs font-bold uppercase tracking-wider mb-4 md:mb-6 ${align === 'center' ? 'mx-auto' : ''}`}>
         {badge}
       </div>
     )}
-    <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 leading-tight">
+    {/* Mobile: Smaller text-3xl. Desktop: text-5xl. */}
+    <h2 className="text-3xl md:text-5xl font-bold text-white mb-4 md:mb-6 leading-tight">
       {title}
     </h2>
-    <p className="text-lg text-gray-400 leading-relaxed max-w-2xl mx-auto">
+    <p className="text-base md:text-lg text-gray-400 leading-relaxed max-w-2xl mx-auto">
       {subtitle}
     </p>
   </div>
@@ -67,10 +71,10 @@ const SectionHeading = ({ badge, title, subtitle, align = 'center' }) => (
 
 const Navbar = ({ onLogin, onSignup }) => (
   <nav className="fixed top-0 w-full z-50 border-b border-white/5 bg-[#050508]/90 backdrop-blur-xl">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-24 flex items-center justify-between">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-24 flex items-center justify-between">
       <div className="flex items-center gap-3">
-        {/* Logo with Unique ID for Navbar */}
-        <svg className="w-9 h-9 drop-shadow-lg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {/* Logo */}
+        <svg className="w-7 h-7 md:w-9 md:h-9 drop-shadow-lg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="100" height="100" rx="20" fill="#0F111A" />
           <rect x="20" y="20" width="25" height="60" rx="4" fill="url(#grad-dev-nav)" />
           <path d="M55 20H80L60 50L80 80H55L35 50L55 20Z" fill="white" />
@@ -81,19 +85,20 @@ const Navbar = ({ onLogin, onSignup }) => (
             </linearGradient>
           </defs>
         </svg>
-        <span className="text-2xl font-bold text-white tracking-tight">
+        <span className="text-xl md:text-2xl font-bold text-white tracking-tight">
           Kwalify<span className="text-indigo-400">.AI</span>
         </span>
       </div>
 
-      <div className="flex items-center gap-6">
-        <a href="#pricing" className="text-sm font-medium text-gray-400 hover:text-white transition-colors hidden md:block">
+      <div className="flex items-center gap-3 md:gap-6">
+        <a href="#pricing" className="text-xs md:text-sm font-medium text-gray-400 hover:text-white transition-colors hidden md:block">
           Pricing
         </a>
         <button onClick={onLogin} className="text-sm font-medium text-gray-400 hover:text-white transition-colors">
           Login
         </button>
-        <Button onClick={onSignup} variant="primary" className="py-2.5 px-6 text-sm rounded-lg hidden sm:inline-flex">
+        {/* Mobile: Smaller padding for header button */}
+        <Button onClick={onSignup} variant="primary" className="py-2 px-4 md:py-2.5 md:px-6 text-xs md:text-sm rounded-lg hidden sm:inline-flex">
           Get Credits
         </Button>
       </div>
@@ -102,46 +107,51 @@ const Navbar = ({ onLogin, onSignup }) => (
 );
 
 const Hero = ({ onSignup }) => {
-  const scrollToCalculator = () => {
-    const element = document.getElementById('calculator');
+  const scrollToBilling = () => {
+    const element = document.getElementById('smart-billing');
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
   return (
-    <div className="relative pt-40 pb-32 lg:pt-52 lg:pb-40 overflow-hidden bg-[#050508]">
+    // Mobile: Less top padding (pt-32) to bring content up.
+    <div className="relative pt-32 pb-20 lg:pt-52 lg:pb-40 overflow-hidden bg-[#050508]">
+      {/* Background Gradients */}
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden">
-        <div className="absolute top-[-10%] left-[20%] w-[600px] h-[600px] bg-indigo-900/20 rounded-full blur-[120px]"></div>
-        <div className="absolute bottom-[10%] right-[10%] w-[500px] h-[500px] bg-blue-900/10 rounded-full blur-[100px]"></div>
+        <div className="absolute top-[-10%] left-[20%] w-[300px] md:w-[600px] h-[300px] md:h-[600px] bg-indigo-900/20 rounded-full blur-[80px] md:blur-[120px]"></div>
+        <div className="absolute bottom-[10%] right-[10%] w-[250px] md:w-[500px] h-[250px] md:h-[500px] bg-blue-900/10 rounded-full blur-[60px] md:blur-[100px]"></div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="text-center max-w-4xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-indigo-300 text-sm font-medium mb-8 backdrop-blur-sm">
+          
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-white/5 border border-white/10 text-indigo-300 text-xs md:text-sm font-medium mb-6 md:mb-8 backdrop-blur-sm">
             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-            Accepting New Indian Businesses
+            Works with Instagram, WhatsApp & Telegram
           </div>
 
-          <h1 className="text-5xl lg:text-7xl font-bold tracking-tight text-white mb-8 leading-[1.15]">
-            Turn your customer list into <br />
+          {/* Mobile: text-4xl. Desktop: text-7xl. Tighter leading. */}
+          <h1 className="text-4xl md:text-5xl lg:text-7xl font-bold tracking-tight text-white mb-6 md:mb-8 leading-[1.15]">
+            Your 24/7 Social Media <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-blue-400 to-indigo-400">
-              Active Revenue.
+              Conversion Engine.
             </span>
           </h1>
 
-          <p className="text-xl text-gray-400 mb-12 max-w-2xl mx-auto leading-relaxed">
-            Deploy a <strong>Digital Sales Workforce</strong> that works 24/7 on WhatsApp, SMS & Email.
+          <p className="text-base md:text-xl text-gray-400 mb-8 md:mb-12 max-w-2xl mx-auto leading-relaxed px-2">
+            Stop hiring humans to reply to "Hi" and "Price?". <br className="hidden md:block"/>
+            Kwalify AI handles your DMs, Comments, and Leads instantly.
             <br />
-            <strong>Pay ₹6 per lead.</strong> No monthly salaries. No holidays.
+            <strong className="text-white block mt-2">We filter the time-wasters for FREE. You only pay for real leads.</strong>
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-5">
-            <Button onClick={onSignup} variant="primary" className="w-full sm:w-auto h-14 text-lg">
-              Start Free Trial
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 md:gap-5">
+            <Button onClick={onSignup} variant="primary" className="w-full sm:w-auto h-12 md:h-14 text-base">
+              Get Started
             </Button>
-            <Button onClick={scrollToCalculator} variant="secondary" className="w-full sm:w-auto h-14 text-lg">
-              <Calculator className="w-5 h-5 mr-2 text-indigo-400" /> Calculate Savings
+            <Button onClick={scrollToBilling} variant="secondary" className="w-full sm:w-auto h-12 md:h-14 text-base">
+              <ShieldCheck className="w-5 h-5 mr-2 text-indigo-400" /> See How We Filter
             </Button>
           </div>
         </div>
@@ -151,7 +161,8 @@ const Hero = ({ onSignup }) => {
 };
 
 const ChannelMatrix = () => (
-  <section id="channels" className="py-24 bg-[#08090F] border-y border-white/5">
+  // Mobile: py-12 (Compact). Desktop: py-24.
+  <section id="channels" className="py-12 md:py-24 bg-[#08090F] border-y border-white/5">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SectionHeading
         badge="Omnichannel Reach"
@@ -159,14 +170,15 @@ const ChannelMatrix = () => (
         subtitle="Don't rely on just email. Kwalify orchestrates natural conversations across the apps your customers actually use."
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
-        <div className="p-6 rounded-2xl bg-[#0F111A] border border-green-500/20 hover:border-green-500/50 transition-all hover:-translate-y-1 relative group">
+      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6">
+        {/* Mobile: p-5 (Compact). Desktop: p-6. */}
+        <div className="p-5 md:p-6 rounded-2xl bg-[#0F111A] border border-green-500/20 hover:border-green-500/50 transition-all hover:-translate-y-1 relative group">
           <div className="absolute inset-0 bg-green-500/5 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center mb-4">
-            <MessageCircle className="w-6 h-6 text-green-500" />
+          <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-500/10 flex items-center justify-center mb-4">
+            <MessageCircle className="w-5 h-5 md:w-6 md:h-6 text-green-500" />
           </div>
-          <h3 className="text-xl font-bold text-white mb-2">WhatsApp</h3>
-          <p className="text-sm text-gray-400">Automate replies & qualify leads via the world's #1 app.</p>
+          <h3 className="text-lg md:text-xl font-bold text-white mb-2">WhatsApp</h3>
+          <p className="text-xs md:text-sm text-gray-400">Automate replies & qualify leads via the world's #1 app.</p>
         </div>
 
         {[
@@ -175,12 +187,12 @@ const ChannelMatrix = () => (
           { icon: Smartphone, name: "SMS", desc: "High Open-Rate Texts", color: "text-indigo-400", bg: "bg-indigo-400/10" },
           { icon: Mail, name: "Email", desc: "Cold Outreach & Follow-ups", color: "text-gray-400", bg: "bg-white/5" },
         ].map((channel, i) => (
-          <div key={i} className="p-6 rounded-2xl bg-[#0F111A] border border-white/5 hover:border-white/20 transition-all hover:-translate-y-1">
-            <div className={`w-12 h-12 rounded-xl ${channel.bg} flex items-center justify-center mb-4`}>
-              <channel.icon className={`w-6 h-6 ${channel.color}`} />
+          <div key={i} className="p-5 md:p-6 rounded-2xl bg-[#0F111A] border border-white/5 hover:border-white/20 transition-all hover:-translate-y-1">
+            <div className={`w-10 h-10 md:w-12 md:h-12 rounded-xl ${channel.bg} flex items-center justify-center mb-4`}>
+              <channel.icon className={`w-5 h-5 md:w-6 md:h-6 ${channel.color}`} />
             </div>
-            <h3 className="text-xl font-bold text-white mb-2">{channel.name}</h3>
-            <p className="text-sm text-gray-400">{channel.desc}</p>
+            <h3 className="text-lg md:text-xl font-bold text-white mb-2">{channel.name}</h3>
+            <p className="text-xs md:text-sm text-gray-400">{channel.desc}</p>
           </div>
         ))}
       </div>
@@ -189,86 +201,89 @@ const ChannelMatrix = () => (
 );
 
 const HumanLikeAISection = () => (
-  <section className="py-24 bg-[#050508]">
+  <section className="py-16 md:py-24 bg-[#050508]">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="grid lg:grid-cols-2 gap-16 items-center">
+      <div className="grid lg:grid-cols-2 gap-10 md:gap-16 items-center">
         <div>
-          <div className="inline-flex items-center gap-2 text-indigo-400 font-bold tracking-wider uppercase text-sm mb-4">
+          <div className="inline-flex items-center gap-2 text-indigo-400 font-bold tracking-wider uppercase text-xs md:text-sm mb-4">
             <Sparkles size={16} /> Human-Level Assistant
           </div>
-          <h2 className="text-4xl font-bold text-white mb-6">Forget Robotic Scripts. <br /> We Chat Like Humans.</h2>
-          <p className="text-lg text-gray-400 mb-8 leading-relaxed">
-            Standard chatbots send hardcoded, stagnant messages that customers ignore.
+          <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">Forget Robotic Scripts. <br /> We Chat Like Humans.</h2>
+          <p className="text-base md:text-lg text-gray-400 mb-8 leading-relaxed">
+            Standard chatbots send hardcoded messages that customers ignore.
             <br /><br />
-            Kwalify AI understands context, slang, and intent. It negotiates, handles objections about pricing or features, and closes the sale without you lifting a finger.
+            Kwalify AI chats just like you would. It understands slang, helps with sizing or details, and closes the sale naturally.
           </p>
 
           <div className="space-y-4">
             <div className="flex items-center gap-3 text-gray-300">
-              <CheckCircle2 className="text-green-500" size={20} />
-              <span>Handles "Price is too high" objections.</span>
+              <CheckCircle2 className="text-green-500 flex-shrink-0" size={20} />
+              <span>Handles "Is this available?" & sizing questions.</span>
             </div>
             <div className="flex items-center gap-3 text-gray-300">
-              <CheckCircle2 className="text-green-500" size={20} />
-              <span>Learns specific product details instantly.</span>
+              <CheckCircle2 className="text-green-500 flex-shrink-0" size={20} />
+              <span>Knows your stock and prices instantly.</span>
             </div>
             <div className="flex items-center gap-3 text-gray-300">
-              <CheckCircle2 className="text-green-500" size={20} />
-              <span>Detects buying signals and sends checkout links.</span>
+              <CheckCircle2 className="text-green-500 flex-shrink-0" size={20} />
+              <span>Detects buying signals and sends payment links.</span>
             </div>
           </div>
         </div>
 
-        <div className="relative">
+        <div className="relative mt-8 lg:mt-0">
           <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/20 to-blue-500/20 blur-3xl -z-10"></div>
 
-          <div className="p-6 rounded-3xl bg-[#0F111A] border border-white/10 shadow-2xl">
+          <div className="p-4 md:p-6 rounded-3xl bg-[#0F111A] border border-white/10 shadow-2xl">
             <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
               <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-white">K</div>
               <div>
                 <div className="text-white font-bold">Kwalify Digital Associate</div>
-                <div className="text-xs text-green-400 flex items-center gap-1">● Active on WhatsApp</div>
+                <div className="text-xs text-green-400 flex items-center gap-1">● Active on Instagram</div>
               </div>
             </div>
 
-            <div className="space-y-4 font-sans text-sm">
+            <div className="space-y-4 font-sans text-xs md:text-sm">
+              {/* Bot: Casual Start */}
               <div className="flex gap-3">
                 <div className="bg-[#1A1F2E] p-3 rounded-2xl rounded-tl-none text-gray-200 max-w-[85%]">
-                  Hi Alex! 👋 Noticed you left the <strong>"Pro Marketing Suite"</strong> in your cart. Was there anything you were unsure about?
+                  Hey! 👋 Saw you eyeing the <strong>"Signature Black Hoodie"</strong>. Need help with sizing?
                 </div>
               </div>
 
+              {/* User: Simple Question */}
               <div className="flex gap-3 flex-row-reverse">
                 <div className="bg-green-600 p-3 rounded-2xl rounded-tr-none text-white max-w-[85%]">
-                  Yeah, I'm interested but I'm worried it won't integrate with our old CRM.
+                  Yeah, does it run true to size? I'm usually an L.
                 </div>
               </div>
 
+              {/* Bot: Helpful Answer */}
               <div className="flex gap-3">
                 <div className="bg-[#1A1F2E] p-3 rounded-2xl rounded-tl-none text-gray-200 max-w-[85%]">
-                  Valid concern! actually, the Pro Suite has a <span className="text-indigo-400">Universal API Bridge</span> specifically for legacy CRMs. It takes about 5 mins to setup.
-                  <br /><br />
-                  If you complete the order today, I can apply a 10% discount. Want me to send the link?
+                  It's an oversized fit! So an L will be roomy. If you want a standard fit, go for M. 
+                  <br/><br/>
+                  We have 3 left in M! Want me to grab one for you?
                 </div>
               </div>
 
+              {/* User: Yes */}
               <div className="flex gap-3 flex-row-reverse">
                 <div className="bg-green-600 p-3 rounded-2xl rounded-tr-none text-white max-w-[85%]">
-                  Oh, didn't know that. Yes please send it!
+                  Okay cool, I'll take the Medium then.
                 </div>
               </div>
 
+              {/* Bot: Closing */}
               <div className="flex gap-3">
                 <div className="bg-[#1A1F2E] p-3 rounded-2xl rounded-tl-none text-gray-200 max-w-[85%] border border-green-500/30">
-                  Great! Here is your discounted link: <span className="text-blue-400 underline cursor-pointer">checkout.kwalify.com/discount</span>.
-                  <br />
-                  Welcome aboard! 🚀
+                  Perfect choice! 🖤 Here is your link for the Medium: <span className="text-blue-400 underline cursor-pointer">shop.link/cart-m</span>
                 </div>
               </div>
             </div>
 
             <div className="mt-6 flex justify-center">
-              <div className="px-3 py-1 bg-green-500/10 border border-green-500/20 rounded-full flex items-center gap-2 text-xs font-bold text-green-400">
+              <div className="px-3 py-1 bg-green-500/10 border border-green-500/20 rounded-full flex items-center gap-2 text-[10px] md:text-xs font-bold text-green-400">
                 <CheckCircle2 size={12} /> CUSTOMER CONVERTED
               </div>
             </div>
@@ -280,355 +295,276 @@ const HumanLikeAISection = () => (
   </section>
 );
 
-const DetailedFlow = () => {
+const ProcessFlow = () => {
   const steps = [
     {
-      icon: UserPlus,
-      title: "1. Create Account",
-      desc: "Sign up and configure your brand voice (SDR) settings.",
-      detail: "Secure Workspace"
-    },
-    {
       icon: Layers,
-      title: "2. Load Credits",
-      desc: "Top up your wallet. 1 Credit = 1 Lead processed.",
-      detail: "₹6 / Credit"
-    },
-    {
-      icon: Briefcase,
-      title: "3. Connect Channels",
-      desc: "Link your WhatsApp, SMS, or Telegram. You own your data.",
-      detail: "Multi-Channel"
+      title: "1. Link Your Channels",
+      desc: "Connect your Instagram Professional, WhatsApp Business, or Telegram in one click. No coding needed.",
+      detail: "Instant Integration"
     },
     {
       icon: UploadCloud,
-      title: "4. Upload Leads",
-      desc: "Upload CSV/Excel list. We automatically start the outreach.",
-      detail: "Bulk Processing"
+      title: "2. Upload Your Persona",
+      desc: "Are you a Business with a catalog? Or a Creator with a bio? Simply upload your PDF, Website, or Past Content. The AI adapts to your specific voice and details instantly.",
+      detail: "Learns Your Vibe"
     },
     {
-      icon: Zap,
-      title: "5. Get Revenue",
-      desc: "AI qualifies interest and hands over hot leads to you.",
-      detail: "1 Year Validity"
+      icon: Sparkles, 
+      title: "3. Inbound is Automatic",
+      desc: "Anyone who DMs you or comments on your posts gets an instant, human-like reply. We handle the traffic 24/7.",
+      detail: "Auto-Pilot Mode"
+    },
+    {
+      icon: Users, 
+      title: "4. Outbound is On-Demand",
+      desc: "Want to wake up dead leads? Upload a CSV list of old customers/followers. We will send them a personalized message to bring them back.",
+      detail: "Upload & Blast"
     }
   ];
 
   return (
-    <section id="process" className="py-32 bg-[#050508] relative border-t border-white/5">
-      <div className="max-w-4xl mx-auto px-4 relative z-10">
+    <section id="process" className="py-16 md:py-32 bg-[#050508] relative border-t border-white/5">
+      <div className="max-w-5xl mx-auto px-4 relative z-10">
         <SectionHeading
-          badge="The Workflow"
-          title="From List to Revenue"
-          subtitle="Simple onboarding. Powerful results."
+          badge="How It Works"
+          title="Two Ways to Generate Revenue"
+          subtitle="We catch the people coming to you, and we chase the ones hiding in your lists."
         />
 
         <div className="relative">
+          {/* Vertical Connecting Line (Hidden on mobile) */}
           <div className="absolute left-8 top-8 bottom-8 w-0.5 bg-gradient-to-b from-indigo-500/50 via-indigo-500/20 to-transparent hidden md:block"></div>
 
-          <div className="space-y-12">
+          <div className="space-y-12 md:space-y-16">
             {steps.map((step, i) => (
-              <div key={i} className="relative flex flex-col md:flex-row gap-8 group">
+              <div key={i} className="relative flex flex-col md:flex-row gap-6 md:gap-8 group">
+                
+                {/* Icon Circle */}
                 <div className="flex-shrink-0 relative z-10">
-                  <div className="w-16 h-16 rounded-2xl bg-[#0F111A] border border-white/10 group-hover:border-indigo-500/50 flex items-center justify-center shadow-2xl transition-all duration-300">
-                    <step.icon className="w-8 h-8 text-indigo-400" />
-                    <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold text-white border border-[#050508]">
+                  <div className={`w-14 h-14 md:w-16 md:h-16 rounded-2xl border flex items-center justify-center shadow-2xl transition-all duration-300 
+                    ${i === 3 ? 'bg-indigo-900/20 border-indigo-500/50' : 'bg-[#0F111A] border-white/10 group-hover:border-indigo-500/50'}`}>
+                    <step.icon className={`w-6 h-6 md:w-8 md:h-8 ${i === 3 ? 'text-indigo-400' : 'text-gray-400 group-hover:text-indigo-400'}`} />
+                    
+                    {/* Step Number Badge */}
+                    <div className="absolute -top-2 -right-2 w-5 h-5 md:w-6 md:h-6 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] md:text-xs font-bold text-white border border-[#050508]">
                       {i + 1}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex-1 pt-2">
-                  <h3 className="text-xl font-bold text-white mb-2 group-hover:text-indigo-400 transition-colors">{step.title}</h3>
-                  <p className="text-gray-400 mb-2 leading-relaxed">{step.desc}</p>
-                  <div className="text-xs text-indigo-400 font-bold uppercase tracking-wider">
-                    {step.detail}
+                {/* Text Content */}
+                <div className="flex-1 pt-1 md:pt-2">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between mb-2">
+                    <h3 className={`text-lg md:text-xl font-bold transition-colors ${i === 3 ? 'text-indigo-400' : 'text-white group-hover:text-indigo-400'}`}>
+                      {step.title}
+                    </h3>
+                    <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded bg-white/5 text-gray-500 border border-white/5 w-fit mt-2 md:mt-0">
+                      {step.detail}
+                    </span>
                   </div>
+                  
+                  <p className="text-gray-400 text-base md:text-lg leading-relaxed max-w-2xl">
+                    {step.desc}
+                  </p>
+
+                  {/* Visual Cue for Step 3 & 4 Difference */}
+                  {i === 2 && (
+                    <div className="mt-3 md:mt-4 flex items-center gap-2 text-xs text-green-400 font-medium">
+                      <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                      Happens Automatically 24/7
+                    </div>
+                  )}
+                  {i === 3 && (
+                    <div className="mt-3 md:mt-4 flex items-center gap-2 text-xs text-indigo-400 font-medium">
+                      <UploadCloud size={12} />
+                      Requires CSV Upload
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         </div>
+
       </div>
     </section>
   );
 };
 
-const HumanVsAiSection = () => (
-  <section className="py-24 bg-[#08090F] border-y border-white/5">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+const SmartBillingSection = () => (
+  <section id="smart-billing" className="py-16 md:py-24 bg-[#08090F] border-y border-white/5 relative overflow-hidden">
+    <div className="max-w-7xl mx-auto px-4 relative z-10">
       <SectionHeading
-        badge="Reality Check"
-        title="Why hire humans for robotic work?"
-        subtitle="A typical Indian telecaller costs ₹18,000+ per month and makes 60 calls a day. Kwalify AI costs a fraction of that and scales instantly."
+        badge="The Fair Pay Promise"
+        title="We Don't Charge for 'Hi'"
+        subtitle="Other agencies charge you a monthly retainer even if they do nothing. We only charge when our AI puts in significant effort."
       />
 
-      <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-        {/* Human Card */}
-        <div className="p-8 rounded-3xl bg-[#0F111A] border border-red-500/20 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
-            <UserPlus size={100} className="text-red-500" />
+      <div className="grid md:grid-cols-2 gap-10 md:gap-12 items-center">
+        {/* Left: The Visual Demo */}
+        <div className="space-y-6">
+          {/* Scenario 1: Free */}
+          <div className="p-5 md:p-6 rounded-2xl bg-[#0F111A] border border-white/5 opacity-60">
+            <div className="flex justify-between items-start mb-4">
+              <div className="text-xs md:text-sm font-bold text-gray-400 uppercase tracking-widest">Scenario A: Time Waster</div>
+              <div className="px-3 py-1 rounded bg-gray-800 text-gray-400 text-[10px] md:text-xs font-bold">COST: ₹0</div>
+            </div>
+            <div className="space-y-3 text-xs md:text-sm">
+              <div className="flex gap-3"><div className="w-8 h-8 rounded-full bg-gray-700"></div><div className="bg-[#1A1F2E] p-2 rounded-lg text-gray-400">Hi</div></div>
+              <div className="flex gap-3 flex-row-reverse"><div className="w-8 h-8 rounded-full bg-indigo-900"></div><div className="bg-indigo-900/30 p-2 rounded-lg text-indigo-300">Hello! How can I help?</div></div>
+              <div className="flex gap-3"><div className="w-8 h-8 rounded-full bg-gray-700"></div><div className="bg-[#1A1F2E] p-2 rounded-lg text-gray-400">Is this available?</div></div>
+              <div className="flex gap-3 flex-row-reverse"><div className="w-8 h-8 rounded-full bg-indigo-900"></div><div className="bg-indigo-900/30 p-2 rounded-lg text-indigo-300">Yes, it is!</div></div>
+              <div className="text-center text-[10px] text-gray-500 mt-2 italic">User stops replying...</div>
+            </div>
           </div>
-          <div className="relative z-10">
-            <h3 className="text-2xl font-bold text-white mb-2 flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center text-red-500"><X size={18} /></span>
-              Human Telecaller
-            </h3>
-            <p className="text-gray-400 mb-8">Expensive, low volume, and high churn.</p>
 
-            <div className="space-y-4">
-              <div className="flex justify-between items-center py-3 border-b border-white/5">
-                <span className="text-gray-400">Monthly Salary</span>
-                <span className="text-red-400 font-bold">₹18,000 - ₹25,000</span>
-              </div>
-              <div className="flex justify-between items-center py-3 border-b border-white/5">
-                <span className="text-gray-400">Monthly Capacity</span>
-                <span className="text-white font-medium">~1,500 Leads</span>
-              </div>
-              <div className="flex justify-between items-center py-3 border-b border-white/5">
-                <span className="text-gray-400">Response Time</span>
-                <span className="text-white font-medium">2 - 24 Hours</span>
-              </div>
-              <div className="flex justify-between items-center py-3 border-b border-white/5">
-                <span className="text-gray-400">Availability</span>
-                <span className="text-white font-medium">10 AM - 6 PM (Mon-Sat)</span>
-              </div>
-              <div className="pt-4">
-                <div className="text-xs text-gray-500 uppercase tracking-widest mb-1">Effective Cost Per Lead</div>
-                <div className="text-3xl font-bold text-red-500">₹15.00+</div>
-              </div>
+          {/* Scenario 2: Paid */}
+          <div className="p-5 md:p-6 rounded-2xl bg-[#0F111A] border border-green-500/30 shadow-2xl shadow-green-900/10 relative">
+            <div className="absolute -top-3 -right-3 bg-green-600 text-white px-3 py-1 rounded-full text-[10px] md:text-xs font-bold shadow-lg">CREDIT DEDUCTED</div>
+            <div className="flex justify-between items-start mb-4">
+              <div className="text-xs md:text-sm font-bold text-white uppercase tracking-widest">Scenario B: Real Lead</div>
+              <div className="px-3 py-1 rounded bg-green-500/20 text-green-400 text-[10px] md:text-xs font-bold">COST: 1 Credit</div>
+            </div>
+            <div className="space-y-3 text-xs md:text-sm">
+              <div className="text-center text-[10px] text-gray-500 mb-2 italic">...Conversation continues...</div>
+              <div className="flex gap-3"><div className="w-8 h-8 rounded-full bg-gray-700"></div><div className="bg-[#1A1F2E] p-2 rounded-lg text-white">What is the price for bulk?</div></div>
+              <div className="flex gap-3 flex-row-reverse"><div className="w-8 h-8 rounded-full bg-indigo-600"></div><div className="bg-indigo-600 p-2 rounded-lg text-white">For bulk orders, we offer a 10% discount.</div></div>
+              <div className="flex gap-3"><div className="w-8 h-8 rounded-full bg-gray-700"></div><div className="bg-[#1A1F2E] p-2 rounded-lg text-white">Okay, send me the catalog.</div></div>
+              <div className="flex gap-3 flex-row-reverse"><div className="w-8 h-8 rounded-full bg-indigo-600"></div><div className="bg-indigo-600 p-2 rounded-lg text-white">Sending it now! 📂</div></div>
             </div>
           </div>
         </div>
 
-        {/* AI Card */}
-        <div className="p-8 rounded-3xl bg-[#0F111A] border border-green-500/20 relative overflow-hidden shadow-2xl shadow-green-900/10">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
-            <Briefcase size={100} className="text-green-500" />
-          </div>
-          <div className="relative z-10">
-            <h3 className="text-2xl font-bold text-white mb-2 flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center text-green-500"><Check size={18} /></span>
-              Kwalify Agent
-            </h3>
-            <p className="text-gray-400 mb-8">Instant, infinite scale, and pay-as-you-go.</p>
-
-            <div className="space-y-4">
-              <div className="flex justify-between items-center py-3 border-b border-white/5">
-                <span className="text-green-400">Cost</span>
-                <span className="text-green-400 font-bold">₹6 / lead</span>
-              </div>
-              <div className="flex justify-between items-center py-3 border-b border-white/5">
-                <span className="text-gray-400">Monthly Capacity</span>
-                <span className="text-white font-medium">Unlimited</span>
-              </div>
-              <div className="flex justify-between items-center py-3 border-b border-white/5">
-                <span className="text-gray-400">Response Time</span>
-                <span className="text-white font-medium">Instant</span>
-              </div>
-              <div className="flex justify-between items-center py-3 border-b border-white/5">
-                <span className="text-gray-400">Availability</span>
-                <span className="text-white font-medium">24/7/365</span>
-              </div>
-              <div className="pt-4">
-                <div className="text-xs text-gray-500 uppercase tracking-widest mb-1">Service Cost Per Lead</div>
-                <div className="text-3xl font-bold text-green-500">₹6.00</div>
-              </div>
-            </div>
-          </div>
+        {/* Right: The Explanation */}
+        <div>
+          <h3 className="text-2xl md:text-3xl font-bold text-white mb-6">We filter the noise.<br/>You pay for the signal.</h3>
+          <p className="text-gray-400 text-base md:text-lg mb-8 leading-relaxed">
+            Most social media inquiries are just window shoppers. Why pay a human or a fixed-cost bot to handle "Hi"?
+            <br/><br/>
+            Kwalify AI engages everyone instantly. It answers basic FAQs for free. 
+            <strong className="text-white"> We only deduct a credit when the AI detects genuine interest</strong> or handles a complex query (Deep Conversation).
+          </p>
+          
+          <ul className="space-y-4 text-sm md:text-base">
+            <li className="flex items-center gap-3">
+              <CheckCircle2 className="text-green-500" />
+              <span className="text-gray-300">Short, abandoned chats are <span className="text-green-400 font-bold">100% FREE</span>.</span>
+            </li>
+            <li className="flex items-center gap-3">
+              <CheckCircle2 className="text-green-500" />
+              <span className="text-gray-300">Spam and Bot messages are filtered out.</span>
+            </li>
+            <li className="flex items-center gap-3">
+              <CheckCircle2 className="text-green-500" />
+              <span className="text-gray-300">You only pay when value is delivered.</span>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
   </section>
 );
 
-const RoiCalculator = () => {
-  const [leads, setLeads] = useState(3000);
-  const [humanSalary, setHumanSalary] = useState(18000);
+const ComparisonSection = () => (
+  <section className="py-16 md:py-24 bg-[#08090F] border-t border-white/5">
+    <div className="max-w-7xl mx-auto px-4">
+      <SectionHeading
+        badge="The Better Way"
+        title="Why we are better than an Agency"
+        subtitle="Social Media Agencies charge high retainers and take hours to reply. We are instant and pay-per-result."
+      />
 
-  const humanCapacity = 1500; // Leads per month per person
-  const aiCostPerLead = 6;
+      <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+        {/* Competitor 1: Telecaller */}
+        <div className="p-5 md:p-8 rounded-3xl bg-[#0F111A] border border-white/5 opacity-70 hover:opacity-100 transition-opacity">
+          <div className="mb-4 md:mb-6"><UserPlus className="w-8 h-8 md:w-10 md:h-10 text-red-500" /></div>
+          <h3 className="text-lg md:text-xl font-bold text-white mb-2">Human Telecaller</h3>
+          <p className="text-xs md:text-sm text-gray-400 mb-4 md:mb-6">Good for calling, bad for scale.</p>
+          <ul className="space-y-3 text-xs md:text-sm text-gray-500">
+            <li className="flex gap-2"><X size={16} className="text-red-500" /> Salary: ₹18k/month</li>
+            <li className="flex gap-2"><X size={16} className="text-red-500" /> 8 Hours/Day Only</li>
+            <li className="flex gap-2"><X size={16} className="text-red-500" /> High Training Effort</li>
+          </ul>
+        </div>
 
-  const humansNeeded = Math.ceil(leads / humanCapacity);
-  const totalHumanCost = humansNeeded * humanSalary;
-  const totalAiCost = leads * aiCostPerLead;
-  const savings = totalHumanCost - totalAiCost;
-  const percentageSaved = Math.round((savings / totalHumanCost) * 100);
+        {/* Competitor 2: Social Agency */}
+        <div className="p-5 md:p-8 rounded-3xl bg-[#0F111A] border border-white/5 opacity-70 hover:opacity-100 transition-opacity">
+          <div className="mb-4 md:mb-6"><Briefcase className="w-8 h-8 md:w-10 md:h-10 text-orange-500" /></div>
+          <h3 className="text-lg md:text-xl font-bold text-white mb-2">Social Media Agency</h3>
+          <p className="text-xs md:text-sm text-gray-400 mb-4 md:mb-6">Great for creative, slow for replies.</p>
+          <ul className="space-y-3 text-xs md:text-sm text-gray-500">
+            <li className="flex gap-2"><X size={16} className="text-orange-500" /> High Monthly Retainer</li>
+            <li className="flex gap-2"><X size={16} className="text-orange-500" /> Slow DM Response Time</li>
+            <li className="flex gap-2"><X size={16} className="text-orange-500" /> Doesn't do sales closing</li>
+          </ul>
+        </div>
 
-  // Circular Progress Calculation
-  const radius = 50;
-  const circumference = 2 * Math.PI * radius;
-  // If savings is negative, we want full circle or empty, handle edge case:
-  const progressOffset = savings > 0 
-    ? circumference - (percentageSaved / 100) * circumference
-    : circumference;
-
-  return (
-    <section id="calculator" className="py-24 bg-[#050508]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          title="Calculate Your Savings"
-          subtitle="See exactly how much you save by switching to Pre-paid AI Credits."
-        />
-
-        <div className="bg-[#0F111A] rounded-3xl border border-white/10 shadow-2xl overflow-hidden flex flex-col md:flex-row">
-          
-          {/* Controls Section */}
-          <div className="p-8 md:p-12 md:w-1/2 space-y-10 border-b md:border-b-0 md:border-r border-white/5">
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <label className="text-gray-300 font-medium flex items-center gap-2">
-                  <Users className="w-4 h-4 text-indigo-400" /> Leads / Month
-                </label>
-                <div className="text-2xl font-bold text-white bg-white/5 px-4 py-1 rounded-lg border border-white/10">
-                  {leads.toLocaleString()}
-                </div>
-              </div>
-              <input
-                type="range"
-                min="500"
-                max="20000"
-                step="500"
-                value={leads}
-                onChange={(e) => setLeads(Number(e.target.value))}
-                className="w-full h-3 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-              />
-              <p className="text-xs text-gray-500 mt-2">Scale from 500 to 20,000 monthly leads</p>
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <label className="text-gray-300 font-medium flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-red-400" /> Avg Telecaller Salary
-                </label>
-                <div className="text-2xl font-bold text-white bg-white/5 px-4 py-1 rounded-lg border border-white/10">
-                  ₹{(humanSalary/1000)}k
-                </div>
-              </div>
-              <input
-                type="range"
-                min="10000"
-                max="30000"
-                step="1000"
-                value={humanSalary}
-                onChange={(e) => setHumanSalary(Number(e.target.value))}
-                className="w-full h-3 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-red-500"
-              />
-              <p className="text-xs text-gray-500 mt-2">Adjust based on your city (₹10k - ₹30k)</p>
-            </div>
-            
-            <div className="pt-4 border-t border-white/10">
-                <div className="flex justify-between text-sm text-gray-400 mb-2">
-                    <span>Humans Needed:</span>
-                    <span className="text-red-400 font-bold">{humansNeeded} Staff Members</span>
-                </div>
-                <div className="flex justify-between text-sm text-gray-400">
-                    <span>Human Cost/Lead:</span>
-                    <span className="text-red-400 font-bold">₹{Math.round(totalHumanCost/leads)}</span>
-                </div>
-            </div>
-          </div>
-
-          {/* Results Section */}
-          <div className="p-8 md:p-12 md:w-1/2 bg-[#08090F] flex flex-col items-center justify-center relative">
-             
-             {/* Circular Progress */}
-             <div className="relative w-48 h-48 mb-8">
-                {/* Background Circle */}
-                <svg className="w-full h-full transform -rotate-90">
-                    <circle cx="96" cy="96" r="80" stroke="#1f2937" strokeWidth="12" fill="transparent" />
-                    <circle 
-                        cx="96" cy="96" r="80" 
-                        stroke="#22c55e" 
-                        strokeWidth="12" 
-                        fill="transparent" 
-                        strokeDasharray={circumference}
-                        strokeDashoffset={progressOffset}
-                        strokeLinecap="round"
-                        className="transition-all duration-1000 ease-out"
-                    />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-4xl font-bold text-white">{percentageSaved}%</span>
-                    <span className="text-xs text-green-400 uppercase tracking-widest font-bold">Savings</span>
-                </div>
-             </div>
-
-             <div className="text-center w-full space-y-4">
-                 <div className="flex justify-between items-center w-full px-8 py-3 bg-white/5 rounded-xl border border-white/5">
-                     <span className="text-gray-400 text-sm">Human Cost</span>
-                     <span className="text-red-400 font-bold text-lg line-through">₹{totalHumanCost.toLocaleString()}</span>
-                 </div>
-                 <div className="flex justify-between items-center w-full px-8 py-4 bg-indigo-600 rounded-xl shadow-lg shadow-indigo-500/20">
-                     <span className="text-white font-medium text-sm">Kwalify AI Cost</span>
-                     <span className="text-white font-bold text-2xl">₹{totalAiCost.toLocaleString()}</span>
-                 </div>
-                 <div className="mt-2 text-green-400 font-bold text-lg">
-                    You save ₹{savings.toLocaleString()} / month
-                 </div>
-             </div>
-
-          </div>
+        {/* US: Kwalify */}
+        <div className="p-5 md:p-8 rounded-3xl bg-[#0F111A] border border-indigo-500/50 shadow-2xl shadow-indigo-500/10 relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-4"><CheckCircle2 className="w-6 h-6 md:w-8 md:h-8 text-indigo-500" /></div>
+          <div className="mb-4 md:mb-6"><Sparkles className="w-8 h-8 md:w-10 md:h-10 text-indigo-400" /></div>
+          <h3 className="text-lg md:text-xl font-bold text-white mb-2">Kwalify Agent</h3>
+          <p className="text-xs md:text-sm text-gray-400 mb-4 md:mb-6">The All-in-One Conversion Engine.</p>
+          <ul className="space-y-3 text-xs md:text-sm text-gray-300">
+            <li className="flex gap-2"><Check size={16} className="text-green-500" /> <strong>Pay Per Qualified Lead</strong></li>
+            <li className="flex gap-2"><Check size={16} className="text-green-500" /> 24/7 Instant DMs</li>
+            <li className="flex gap-2"><Check size={16} className="text-green-500" /> Handles Sales & Support</li>
+            <li className="flex gap-2"><Check size={16} className="text-green-500" /> Filters Junk for Free</li>
+          </ul>
         </div>
       </div>
-    </section>
-  );
-};
+    </div>
+  </section>
+);
 
 const PricingSection = ({ onSignup }) => {
   const [selectedPlan, setSelectedPlan] = useState(1);
-  // State for the Flexible Slider
-  const [flexiLeads, setFlexiLeads] = useState(100);
 
   const plans = [
     {
-      type: "flexi", // Special type for the slider card
-      name: "Test Drive",
-      price: `₹${(flexiLeads * 8).toLocaleString()}`, // Dynamic Price @ ₹8/lead
-      costPerLead: "₹8.00 / lead",
-      desc: "Perfect for testing the waters. See the magic first.",
+      name: "Starter Pack",
+      price: "₹1,000",
+      credits: "85 Leads",
+      costPerLead: "₹11.76 / lead",
+      desc: "Low risk trial. Test the AI on your Instagram or WhatsApp.",
       features: [
-        "Instant Access",
-        "Includes AI Processing",
-        "WhatsApp & SMS Support",
-        "No Commitment",
-        "Email Support"
+        "85 Qualified Conversations", // Changed from "AI Lead Credits" to be more descriptive
+        "Unlimited 'Hi/Hello' Traffic", // 👈 ADDED THIS
+        "All Channels Included",
+        "30 Days Validity"
       ],
-      cta: "Start Test Drive",
+      cta: "Start Trial",
       popular: false,
       action: onSignup
     },
     {
-      type: "fixed",
-      name: "Business Pack",
-      credits: "1,000 Leads",
-      price: "₹5,999",
-      costPerLead: "₹6.00 / lead",
-      desc: "Standard pack for small businesses. 1 Year Validity.",
+      name: "Growth Pack",
+      price: "₹5,000",
+      credits: "500 Leads",
+      costPerLead: "₹10.00 / lead",
+      desc: "Handles ~100 visitors/day, resulting in ~20 Qualified Leads/day.", // 👈 MUCH CLEARER
       features: [
-        "1,000 Lead Credits",
-        "Includes AI Processing",
-        "Priority Queue",
-        "Campaign Manager",
-        "Standard Support"
+        "500 Qualified Conversations",
+        "Unlimited 'Hi/Hello' Traffic",
+        "Priority Response Speed",
+        "30 Days Validity"
       ],
       cta: "Buy Credits",
-      popular: true, // This is the one we want them to eventually buy
+      popular: true, 
       action: onSignup
     },
     {
-      type: "fixed",
-      name: "Growth Pack",
-      credits: "5,000 Leads",
-      price: "₹24,999",
-      costPerLead: "₹5.00 / lead",
-      desc: "Best value for scaling up. 1 Year Validity.",
+      name: "Scale Pack",
+      price: "₹10,000",
+      credits: "1,200 Leads",
+      costPerLead: "₹8.33 / lead",
+      desc: "Maximum value. Get 20% more qualified leads for the same price.",
       features: [
-        "5,000 Lead Credits",
-        "Volume Discount Applied",
-        "Dedicated Account Mgr",
-        "White Label Options",
-        "SLA Guarantees"
+        "1,200 Qualified Conversations",
+        "Unlimited 'Hi/Hello' Traffic",
+        "Dedicated Account Support",
+        "45 Days Validity"
       ],
       cta: "Buy Credits",
       popular: false,
@@ -637,20 +573,21 @@ const PricingSection = ({ onSignup }) => {
   ];
 
   return (
-    <section id="pricing" className="py-24 bg-[#050508] border-t border-white/5">
+    <section id="pricing" className="py-16 md:py-24 bg-[#050508] border-t border-white/5 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
         <SectionHeading
-          badge="Flexible Wallet"
+          badge="Prepaid Wallet"
           title="Start Small, Scale Big."
-          subtitle="Don't trust us yet? Start with a small 'Test Drive' pack. Top up more when you see results."
+          subtitle="No monthly subscriptions. Just buy credits when you need them."
         />
 
-        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-3 gap-6 md:gap-8 max-w-6xl mx-auto mb-16">
           {plans.map((plan, i) => (
             <div
               key={i}
               onClick={() => setSelectedPlan(i)}
-              className={`relative p-8 rounded-3xl border flex flex-col cursor-pointer transition-all duration-300 transform 
+              className={`relative p-6 md:p-8 rounded-3xl border flex flex-col cursor-pointer transition-all duration-300 transform 
                 ${selectedPlan === i
                   ? 'bg-[#0F111A] border-indigo-500/50 shadow-2xl shadow-indigo-900/20 scale-105 z-10'
                   : 'bg-[#08090F] border-white/5 opacity-80 hover:opacity-100 hover:scale-105'
@@ -662,48 +599,26 @@ const PricingSection = ({ onSignup }) => {
                 </div>
               )}
 
-              <div className="mb-8">
+              <div className="mb-6 md:mb-8">
                 <h3 className={`text-xl font-bold mb-1 ${selectedPlan === i ? 'text-white' : 'text-gray-300'}`}>{plan.name}</h3>
-                
-                {/* Logic for the Flexible Card */}
-                {plan.type === 'flexi' ? (
-                  <div className="mb-4">
-                     <div className="text-sm text-indigo-400 font-bold mb-2">{flexiLeads} Leads</div>
-                     <input 
-                       type="range" 
-                       min="100" 
-                       max="500" 
-                       step="100" 
-                       value={flexiLeads}
-                       onChange={(e) => setFlexiLeads(Number(e.target.value))}
-                       className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-                       onClick={(e) => e.stopPropagation()} // Prevent card click when sliding
-                     />
-                     <div className="flex justify-between text-[10px] text-gray-500 mt-1">
-                        <span>100</span>
-                        <span>500</span>
-                     </div>
-                  </div>
-                ) : (
-                  <div className="text-sm text-indigo-400 font-bold mb-4">{plan.credits}</div>
-                )}
+                <div className="text-sm text-indigo-400 font-bold mb-4">{plan.credits}</div>
 
                 <div className="flex items-baseline gap-1">
-                  <span className="text-4xl font-bold text-white tracking-tight">{plan.price}</span>
+                  <span className="text-3xl md:text-4xl font-bold text-white tracking-tight">{plan.price}</span>
                 </div>
-                <div className="inline-block bg-white/5 px-2 py-1 rounded text-xs text-gray-400 mt-2">
-                  Rate: {plan.costPerLead}
+                <div className="inline-block bg-white/5 px-2 py-1 rounded text-xs text-gray-400 mt-2 border border-white/5">
+                  Effective Rate: <span className="text-gray-200">{plan.costPerLead}</span>
                 </div>
                 <p className="text-gray-400 text-sm mt-4 leading-relaxed">{plan.desc}</p>
               </div>
 
-              <div className="flex-1 space-y-4 mb-8">
+              <div className="flex-1 space-y-3 md:space-y-4 mb-6 md:mb-8">
                 {plan.features.map((feat, j) => (
                   <div key={j} className="flex items-center gap-3">
                     <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${selectedPlan === i ? 'bg-indigo-500/20 text-indigo-400' : 'bg-white/10 text-gray-400'}`}>
                       <Check size={12} />
                     </div>
-                    <span className="text-sm text-gray-300">{feat}</span>
+                    <span className="text-xs md:text-sm text-gray-300">{feat}</span>
                   </div>
                 ))}
               </div>
@@ -723,6 +638,34 @@ const PricingSection = ({ onSignup }) => {
             </div>
           ))}
         </div>
+
+        {/* --- ROLLOVER EXPLANATION BANNER --- */}
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-[#0F111A] border border-green-500/20 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 relative overflow-hidden">
+             <div className="absolute top-0 right-0 w-32 h-32 bg-green-500/10 rounded-full blur-3xl -z-10"></div>
+             
+             <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center flex-shrink-0">
+                <Zap className="w-6 h-6 text-green-500" />
+             </div>
+             
+             <div className="flex-1 text-center md:text-left">
+                <h4 className="text-lg font-bold text-white mb-2">The "Never Lose" Rollover Guarantee</h4>
+                <p className="text-gray-400 text-sm leading-relaxed">
+                  Worried about unused credits? If you recharge your wallet <strong>before</strong> your current pack expires, 
+                  <span className="text-green-400 font-bold"> 100% of your unused credits carry forward </span> 
+                  to the next month.
+                </p>
+             </div>
+
+             <div className="hidden md:block h-12 w-[1px] bg-white/10"></div>
+
+             <div className="text-center md:text-right flex-shrink-0 mt-4 md:mt-0">
+                <div className="text-xs text-gray-500 uppercase tracking-widest font-bold mb-1">Validity</div>
+                <div className="text-2xl font-bold text-white">30 - 45 Days</div>
+             </div>
+          </div>
+        </div>
+
       </div>
     </section>
   );
@@ -733,40 +676,47 @@ const FaqItem = ({ q, a }) => {
   return (
     <div className="border-b border-white/10 last:border-0">
       <button
-        className="w-full py-6 flex items-center justify-between text-left focus:outline-none group"
+        className="w-full py-5 md:py-6 flex items-center justify-between text-left focus:outline-none group"
         onClick={() => setIsOpen(!isOpen)}
       >
-        <span className="text-lg font-medium text-white group-hover:text-indigo-400 transition-colors">{q}</span>
-        {isOpen ? <Minus className="text-indigo-400" /> : <Plus className="text-gray-500" />}
+        <span className="text-base md:text-lg font-medium text-white group-hover:text-indigo-400 transition-colors pr-8 leading-snug">{q}</span>
+        {isOpen ? <Minus className="text-indigo-400 flex-shrink-0" /> : <Plus className="text-gray-500 flex-shrink-0" />}
       </button>
       <div className={`overflow-hidden transition-all duration-300 ${isOpen ? 'max-h-40 opacity-100 pb-6' : 'max-h-0 opacity-0'}`}>
-        <p className="text-gray-400 leading-relaxed">{a}</p>
+        <p className="text-gray-400 leading-relaxed text-sm md:text-base">{a}</p>
       </div>
     </div>
   );
 };
 
 const FAQ = () => (
-  <section className="py-24 bg-[#08090F] border-t border-white/5">
+  <section className="py-16 md:py-24 bg-[#08090F] border-t border-white/5">
     <div className="max-w-3xl mx-auto px-4">
-      <SectionHeading title="Frequently Asked Questions" />
+      <SectionHeading 
+        title="Frequently Asked Questions" 
+        subtitle="Everything you need to know about our credits and billing."
+      />
 
       <div className="space-y-2">
         <FaqItem
-          q="Do I have to pay Meta fees separately?"
-          a="Yes. Our fee (₹6/lead) covers the AI intelligence and platform. You will connect your own credit card to Meta for WhatsApp messaging fees (approx ₹0.80/conversation). This is the cheapest way to operate at scale."
+          q="Do I get charged if a customer just says 'Hi' and leaves?"
+          a="No. We filter out time-wasters for free. You are only charged 1 Credit (₹10) when the AI has a meaningful conversation, answers specific questions, or detects buying interest. Short, abandoned chats are on the house."
         />
         <FaqItem
-          q="Do the credits expire?"
-          a="No. Your purchased lead credits have 1 Year validity. You can use them anytime within 12 months."
+          q="How does the AI know about my specific products and prices?"
+          a="It's instant. You simply upload your Website Link, Instagram Page, or a PDF Price List. The AI reads it in seconds and uses that information to answer customer queries accurately."
         />
         <FaqItem
-          q="What if a lead number is invalid?"
-          a="We verify numbers before processing. If a number is invalid/doesn't exist on WhatsApp, we do NOT deduct a credit. You only pay for attempted contacts."
+          q="Do I have to pay WhatsApp/Meta fees separately?"
+          a="Yes, and this saves you money. We don't mark up message costs. You pay us for the Intelligence (Credits), and you pay Meta directly for the message transmission (approx ₹0.80 per conversation in India). This is the most transparent and cheapest way to scale."
         />
         <FaqItem
-          q="How do I upload my customer data?"
-          a="It's simple. You can upload a CSV or Excel file directly to your dashboard. We map the fields automatically."
+          q="Do my credits expire?"
+          a="Credits are valid for 30 days. However, we have a 'Rollover Benefit': if you top-up your wallet before the expiry date, your unused credits carry forward to the next month. You never lose them as long as you stay active."
+        />
+        <FaqItem
+          q="Can I use my existing WhatsApp Number?"
+          a="Yes! You connect your own WhatsApp Business API number, Instagram Professional Account, or Telegram Bot. You own your audience and data completely."
         />
       </div>
     </div>
@@ -774,11 +724,11 @@ const FAQ = () => (
 );
 
 const Footer = () => (
-  <footer className="bg-[#020203] text-gray-400 py-16 border-t border-white/10">
+  <footer className="bg-[#020203] text-gray-400 py-12 md:py-16 border-t border-white/10">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
 
       <div className="flex items-center justify-center gap-2 mb-6">
-        {/* Logo with Unique ID for Footer */}
+        {/* Logo */}
         <svg className="w-9 h-9 drop-shadow-lg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="100" height="100" rx="20" fill="#0F111A" />
           <rect x="20" y="20" width="25" height="60" rx="4" fill="url(#grad-dev-footer)" />
@@ -818,14 +768,14 @@ const Footer = () => (
 
 // Main Layout Component
 const LandingPage = ({ onLogin, onSignup }) => (
-  <div className="min-h-screen bg-[#050508] text-white font-sans selection:bg-indigo-500/30">
+  <div className="min-h-screen bg-[#050508] text-white font-sans selection:bg-indigo-500/30 overflow-x-hidden">
     <Navbar onLogin={onLogin} onSignup={onSignup} />
     <Hero onSignup={onSignup} />
     <ChannelMatrix />
     <HumanLikeAISection />
-    <DetailedFlow />
-    <HumanVsAiSection />
-    <RoiCalculator />
+    <ProcessFlow />
+    <SmartBillingSection />
+    <ComparisonSection />
     <PricingSection onSignup={onSignup} />
     <FAQ />
     <Footer />
