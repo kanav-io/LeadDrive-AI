@@ -6,20 +6,24 @@ dotenv.config();
 const port = Number(process.env.EMAIL_PORT) || 465;
 
 const transporter = nodemailer.createTransport({
-
-  host: process.env.EMAIL_HOST || 'smtp.zoho.in', 
+  host: process.env.EMAIL_HOST || 'smtp.zoho.in',
   port: port,
-
-
-  secure: port === 465, 
-  
+  secure: port === 465,
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
 
+  family: 4, 
 
-});
+
+  connectionTimeout: 60000, 
+  greetingTimeout: 30000, 
+  socketTimeout: 60000,
+
+  keepAlive: true,
+  pool: true
+} as any);
 
 export const sendOtpEmail = async (email: string, otp: string): Promise<boolean> => {
   const mailOptions = {
