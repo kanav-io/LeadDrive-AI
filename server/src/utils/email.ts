@@ -4,7 +4,7 @@ dotenv.config();
 
 export const sendOtpEmail = async (email: string, otp: string): Promise<boolean> => {
   // ⚠️ Sandbox Mode: Must use 'onboarding@resend.dev' until you verify your domain
-  const SENDER_EMAIL = 'onboarding@resend.dev'; 
+  const SENDER_EMAIL = 'security@mail.kwalify.in'; 
   const API_KEY = process.env.EMAIL_PASS;
 
   if (!API_KEY) {
