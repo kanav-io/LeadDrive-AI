@@ -18,8 +18,12 @@ export async function createDb(): Promise<DrizzleDb> {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('DATABASE_URL not set in environment');
 
-  // create postgres-js client
-  const sql = postgres(databaseUrl, { ssl: false });
+  // ✅ FIXED: Enforce SSL for Neon / Cloud Databases
+  const sql = postgres(databaseUrl, { 
+    ssl: 'require', 
+    max: 1 // Optimization: Render Free Tier works better with low connection count
+  });
+  
   sqlClient = sql;
 
   // create drizzle instance
