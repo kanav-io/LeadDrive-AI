@@ -31,7 +31,7 @@ const worker = new Worker<JobData>(QUEUE_NAME, async (job: Job<JobData>) => {
     }
     const client = clients[0];
 
-    if (client.credits > 0) {
+    if (client.credits <= 0) {
       console.warn(`[Worker] ⛔ Client ${client.id} is OUT OF CREDITS. Pausing response.`);
       return; 
     }

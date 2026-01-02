@@ -63,7 +63,7 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     }
   });
 
-  // --- PUT: Update Persona or Profile (Unchanged) ---
+  // --- PUT: Update Persona or Profile  ---
   server.put('/', async (req, reply) => {
     const clientId = getClientId(req);
     if (!clientId) return reply.code(401).send({ error: 'Unauthorized' });
@@ -76,19 +76,47 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
       });
     }
 
+    const existingClient = await server.db.select()
+        .from(clients)
+        .where(eq(clients.id, clientId))
+        .limit(1);
+
+    if (!existingClient.length) {
+        return reply.code(404).send({ error: 'Client not found' });
+    }
+
+    const currentProfile = existingClient[0].profile || {};
+    const currentAgentConfig = existingClient[0].agentConfig || {};
+
     const updateData: any = {};
-    if (parsed.data.agentConfig) updateData.agentConfig = parsed.data.agentConfig;
-    if (parsed.data.profile) updateData.profile = parsed.data.profile;
+
+    if (parsed.data.profile) {
+        updateData.profile = { 
+            ...currentProfile,
+            ...parsed.data.profile
+        };
+    }
+
+    if (parsed.data.agentConfig) {
+        updateData.agentConfig = {
+            ...currentAgentConfig,
+            ...parsed.data.agentConfig
+        };
+    }
 
     if (Object.keys(updateData).length === 0) return reply.code(400).send({ error: 'No data provided' });
 
     try {
-      await server.db.update(clients).set(updateData).where(eq(clients.id, clientId));
-      return reply.code(200).send({ message: 'Settings updated' });
+      await server.db.update(clients)
+        .set(updateData)
+        .where(eq(clients.id, clientId));
+        
+      return reply.code(200).send({ message: 'Settings updated successfully' });
     } catch (err) {
+      req.log.error(err);
       return reply.code(500).send({ error: 'Update failed' });
     }
-  });
+});
 
   // --- POST: Separate Route for Password Override (Unchanged) ---
   server.post('/password', async (req, reply) => {

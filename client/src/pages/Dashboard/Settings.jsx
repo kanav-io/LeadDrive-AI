@@ -98,7 +98,7 @@ const SettingsPage = ({ onProfileUpdate }) => {
     }
   };
 
-  // LOGIC KEPT: Original Save logic with full error mapping
+  // --- UPDATED SAVE LOGIC ---
   const handleSave = async (tab) => {
     setSaving(true);
     setFieldErrors({});
@@ -108,7 +108,18 @@ const SettingsPage = ({ onProfileUpdate }) => {
     const isSecurity = tab === 'security';
     const endpoint = isSecurity ? '/api/client/settings/password' : '/api/client/settings';
     const method = isSecurity ? 'POST' : 'PUT';
-    const payload = tab === 'persona' ? { agentConfig: formData.agentConfig } : tab === 'admin' ? { profile: formData.profile } : { security: formData.security };
+
+    // 1. CHANGE HERE: Filter email out of profile payload
+    let payload = {};
+    if (tab === 'persona') {
+      payload = { agentConfig: formData.agentConfig };
+    } else if (tab === 'admin') {
+      // Destructure email out, keep the rest
+      const { email, ...profileWithoutEmail } = formData.profile;
+      payload = { profile: profileWithoutEmail };
+    } else {
+      payload = { security: formData.security };
+    }
 
     try {
       const token = localStorage.getItem('token');
@@ -266,7 +277,16 @@ const SettingsPage = ({ onProfileUpdate }) => {
                   </div>
                   <div className="grid md:grid-cols-2 gap-x-8 gap-y-6">
                     <Input label={<FieldLabel required>Full Identity</FieldLabel>} placeholder="e.g. Alex Rivera" value={formData.profile.fullName} onChange={(e) => handleChange('profile', 'fullName', e.target.value)} error={fieldErrors['profile.fullName']} />
-                    <Input label={<FieldLabel required>Personal Email</FieldLabel>} placeholder="alex@company.com" value={formData.profile.email} onChange={(e) => handleChange('profile', 'email', e.target.value)} error={fieldErrors['profile.email']} />
+                    
+                    {/* 2. CHANGE HERE: Display-Only Email Field */}
+                    <div className="space-y-2">
+                      <FieldLabel>Personal Email (Locked)</FieldLabel>
+                      <div className="w-full bg-[#12141a] border border-white/5 rounded-xl py-3.5 px-4 text-sm text-gray-500 font-medium cursor-not-allowed select-none">
+                        {formData.profile.email || 'Loading...'}
+                      </div>
+                    </div>
+                    {/* End Email Change */}
+
                     <Input label={<FieldLabel>Job Title</FieldLabel>} placeholder="e.g. Founder & CEO" value={formData.profile.jobTitle} onChange={(e) => handleChange('profile', 'jobTitle', e.target.value)} />
                     <Input label={<FieldLabel>Phone Number</FieldLabel>} placeholder="e.g. +1 555-0123" value={formData.profile.phone} onChange={(e) => handleChange('profile', 'phone', e.target.value)} />
                     <Input label={<FieldLabel required>Organization</FieldLabel>} placeholder="e.g. TechFlow" value={formData.profile.companyName} onChange={(e) => handleChange('profile', 'companyName', e.target.value)} error={fieldErrors['profile.companyName']} />

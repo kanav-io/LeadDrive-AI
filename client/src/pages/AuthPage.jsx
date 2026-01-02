@@ -46,7 +46,7 @@ const InputField = ({ label, error, icon: Icon, ...props }) => (
   </div>
 );
 
-const AuthPage = ({ onLoginSuccess, onBack, onNavigateToSignup }) => {
+const AuthPage = ({ onLoginSuccess, onBack, onNavigateToSignup, triggerConfetti}) => {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [isLoading, setIsLoading] = useState(false);
   const [globalError, setGlobalError] = useState('');
@@ -90,6 +90,7 @@ const AuthPage = ({ onLoginSuccess, onBack, onNavigateToSignup }) => {
       }
 
       // Success
+      triggerConfetti();
       localStorage.setItem('token', data.token);
       if (data.user) {
         localStorage.setItem('user', JSON.stringify(data.user));
@@ -221,6 +222,7 @@ const AuthPage = ({ onLoginSuccess, onBack, onNavigateToSignup }) => {
                 id="password"
                 label="Password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="••••••••"
                 value={formData.password}
                 onChange={handleChange}

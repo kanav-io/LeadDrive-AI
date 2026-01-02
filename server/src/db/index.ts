@@ -60,7 +60,7 @@ export async function closeDb() {
 
 /* --------- Internal: ensure tables exist (simple bootstrap) --------- */
 async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
-  
+
   // 1. CLIENTS TABLE
   await sql`
     CREATE TABLE IF NOT EXISTS clients (
@@ -110,8 +110,22 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
     );
   `;
 
-  // 4. INDEXES
+  // 4. NEW: PENDING REGISTRATIONS
+  await sql`
+    CREATE TABLE IF NOT EXISTS pending_registrations (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      code TEXT NOT NULL, 
+      expires_at TIMESTAMP NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT uniq_pending_email UNIQUE (email)
+    );
+  `;
+
+  // 5. INDEXES
   await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_id ON leads(client_id);`;
-  await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_serial ON leads(client_id, lead_serial DESC);`; 
+  await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_serial ON leads(client_id, lead_serial DESC);`;
   await sql`CREATE INDEX IF NOT EXISTS idx_messages_lead_seq ON messages(lead_id, seq DESC);`;
 }

@@ -17,6 +17,8 @@ import integrationsRoutes from './routes/integrations';
 // --- START THE WORKER ---
 import './workers/messageWorker';
 
+import startCleanupJob from './utils/cronJobs';
+
 dotenv.config();
 
 const PORT = Number(process.env.PORT ?? 4000);
@@ -76,7 +78,7 @@ async function bootstrap() {
 
   await server.register(webhookRoutes, { prefix: '/api/webhooks' });
 
-
+  startCleanupJob();
 
   server.get('/health', async () => ({ status: 'ok', now: new Date().toISOString() }));
 

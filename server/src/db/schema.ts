@@ -72,6 +72,20 @@ export const messages = pgTable('messages', {
   };
 });
 
+/**
+ * Registerations table
+ */
+export const pendingRegistrations = pgTable('pending_registrations', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(), 
+  passwordHash: text('password_hash').notNull(),
+  code: text('code').notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+
 /* TYPE HELPERS */
 export type Client = InferSelectModel<typeof clients>;
 export type NewClient = InferInsertModel<typeof clients>;
@@ -81,3 +95,6 @@ export type NewLead = InferInsertModel<typeof leads>;
 
 export type Message = InferSelectModel<typeof messages>;
 export type NewMessage = InferInsertModel<typeof messages>;
+
+export type PendingRegistration = InferSelectModel<typeof pendingRegistrations>;
+export type NewPendingRegistration = InferInsertModel<typeof pendingRegistrations>;

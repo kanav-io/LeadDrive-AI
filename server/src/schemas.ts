@@ -6,14 +6,19 @@ const MAX_LONG_TEXT_LENGTH = 3000;
 const PASSWORD_MIN_LENGTH = 8;
 
 export const LoginSchema = z.object({
-  email: z.string().trim().email("Please enter a valid email address"),
+  email: z.string().trim().email().regex(/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/, "Please enter a valid email address"),
   password: z.string().min(PASSWORD_MIN_LENGTH, "Password must be at least 8 characters")
 });
 
 export const SignupSchema = z.object({
-  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
-  email: z.string().trim().email("Please enter a valid email address"),
+  name: z.string().trim().min(2, "Name Required").max(100),
+  email: z.string().trim().email("Invalid Email"),
   password: z.string().min(PASSWORD_MIN_LENGTH, "Password must be at least 8 characters"),
+});
+
+export const VerifyEmailSchema = z.object({
+  email: z.string().trim().email(),
+  otp: z.string().length(6, "Code must be exactly 6 digits"),
 });
 
 // --- KNOWLEDGE BASE: COMPANY (Made Critical Fields Required) ---
@@ -137,7 +142,6 @@ const AgentConfigSchema = z.object({
 // --- ADMIN PROFILE ---
 const ProfileUpdateSchema = z.object({
   fullName: z.string().trim().min(1, "Name required"),
-  email: z.string().trim().email("Invalid admin email"),
   jobTitle: z.string().trim().optional().or(z.literal('')),
   phone: z.string().trim().optional().or(z.literal('')),
   companyName: z.string().trim().min(1, "Organization required"),
@@ -184,6 +188,7 @@ export const SendMessageSchema = z.object({
 // TYPES
 export type LoginDto = z.infer<typeof LoginSchema>;
 export type SignupDto = z.infer<typeof SignupSchema>;
+export type VerifyEmailInput = z.infer<typeof VerifyEmailSchema>;
 export type CompanyDetailsDto = z.infer<typeof CompanyDetailsSchema>;
 export type ProductDetailsDto = z.infer<typeof ProductDetailsSchema>;
 export type KnowledgebaseDto = z.infer<typeof KnowledgebasePayload>;
