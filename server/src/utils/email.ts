@@ -3,14 +3,22 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const port = Number(process.env.EMAIL_PORT) || 465;
+
 const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: Number(process.env.EMAIL_PORT) || 465, // Cast to number for TS
-  secure: true,
+
+  host: process.env.EMAIL_HOST || 'smtp.zoho.in', 
+  port: port,
+
+
+  secure: port === 465, 
+  
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
+
+
 });
 
 export const sendOtpEmail = async (email: string, otp: string): Promise<boolean> => {
@@ -33,6 +41,7 @@ export const sendOtpEmail = async (email: string, otp: string): Promise<boolean>
   };
 
   try {
+    console.log(`📧 Attempting to send email via ${process.env.EMAIL_HOST}:${port}...`);
     await transporter.sendMail(mailOptions);
     console.log(`✅ OTP sent to ${email}`);
     return true;
