@@ -25,6 +25,13 @@ import {
   ShieldCheck
 } from 'lucide-react';
 
+/* --- ANALYTICS HELPER --- */
+const trackEvent = (action, params) => {
+  if (typeof window !== 'undefined' && window.gtag) {
+    window.gtag('event', action, params);
+  }
+};
+
 /* --- UI PRIMITIVES --- */
 
 const Button = ({ children, variant = 'primary', className = '', onClick, ...props }) => {
