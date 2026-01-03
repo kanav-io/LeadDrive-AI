@@ -33,24 +33,19 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
       const longLivedData: any = await longLivedRes.json();
       const accessToken = longLivedData.access_token;
 
-      // 3. THE FIX: Fetch 'instagram_business_account' explicitly
-      // This tells Instagram: "Give me the Business ID (1784...), not just the User ID (334...)"
+      // 3. THE FIX: Call the Graph API on 'graph.facebook.com' 
+      // This is the "Instagram Graph API" host. When calling '/me' with a Business Token,
+      // it returns the '1784...' Business ID directly.
       const igProfileRes = await fetch(
-        `https://graph.instagram.com/v21.0/me?fields=id,username,account_type,instagram_business_account&access_token=${accessToken}`
+        `https://graph.facebook.com/v21.0/me?fields=id,username,name,profile_picture_url&access_token=${accessToken}`
       );
       const igData: any = await igProfileRes.json();
 
-      // 4. Validate Business Account
-      // If this is missing, the user is likely a Personal Account, which won't work with Webhooks.
-      if (!igData.instagram_business_account) {
-        return reply.code(400).send({ 
-          error: "No Business Account found. Please switch your Instagram to 'Business' or 'Creator' in settings." 
-        });
+      if (igData.error) {
+        throw new Error(igData.error.message || "Failed to fetch Business Profile");
       }
 
-      // 5. Use the Business ID (1784...) for the Database
-      const businessId = igData.instagram_business_account.id;
-
+      // 4. Save to Database using the ID from the Graph API (The 1784... ID)
       await (server as any).db.execute(sql`
         UPDATE clients 
         SET integrations = jsonb_set(
@@ -58,8 +53,9 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
           '{instagram}', 
           ${JSON.stringify({
             enabled: true,
-            instagramId: businessId, // ✅ SAVING THE CORRECT 1784... ID
+            instagramId: igData.id,
             username: igData.username,
+            name: igData.name,
             accessToken: accessToken,
             connectedAt: new Date().toISOString()
           })}::jsonb, 
@@ -68,8 +64,8 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
         WHERE id = ${clientId}
       `);
 
-      // 6. Subscribe using the Business ID
-      await fetch(`https://graph.instagram.com/v21.0/${businessId}/subscribed_apps`, {
+      // 5. Subscribe using the Business ID
+      await fetch(`https://graph.facebook.com/v21.0/${igData.id}/subscribed_apps`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -80,9 +76,9 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
 
       return reply.send({ success: true, username: igData.username });
 
-    } catch (err) {
-      server.log.error({ err }, "Authentication Failed");
-      return reply.code(500).send({ error: "Authentication Failed" });
+    } catch (err: any) {
+      server.log.error({ err: err.message || err }, "Authentication Failed");
+      return reply.code(500).send({ error: "Authentication Failed: " + (err.message || "Unknown error") });
     }
   });
 
@@ -97,8 +93,7 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
 
       if (client?.token) {
         try {
-          // Revoke permissions
-          await fetch(`https://graph.instagram.com/v21.0/me/permissions?access_token=${client.token}`, {
+          await fetch(`https://graph.facebook.com/v21.0/me/permissions?access_token=${client.token}`, {
             method: 'DELETE'
           });
         } catch (metaError) {
