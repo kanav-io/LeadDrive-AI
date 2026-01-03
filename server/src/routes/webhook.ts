@@ -61,6 +61,9 @@ export default async function webhookRoutes(server: FastifyInstance) {
   // Event Receiver
   server.post('/instagram', async (req, reply) => {
     const body = req.body as any;
+
+    console.log("🔥 RAW WEBHOOK DATA:", JSON.stringify(body, null, 2));
+    
     if (body.object !== 'instagram') return reply.code(404).send();
 
     const entries = body.entry || [];
