@@ -11,7 +11,7 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
     if (!code) return reply.code(400).send({ error: "Missing Code" });
 
     try {
-      // 1. Exchange Code for Short-Lived Token (Instagram API)
+      // 1. Exchange Code for Short-Lived Token
       const shortLivedRes = await fetch('https://api.instagram.com/oauth/access_token', {
         method: 'POST',
         body: new URLSearchParams({
@@ -26,26 +26,31 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
       const shortLivedData: any = await shortLivedRes.json();
       if (!shortLivedRes.ok) return reply.code(400).send({ error: shortLivedData.error_message });
 
-      // 2. Exchange for Long-Lived Token (Instagram Graph API)
+      // 2. Exchange for Long-Lived Token
       const longLivedRes = await fetch(
         `https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${process.env.INSTAGRAM_APP_SECRET}&access_token=${shortLivedData.access_token}`
       );
       const longLivedData: any = await longLivedRes.json();
       const accessToken = longLivedData.access_token;
 
-      // 3. THE FIX: Call the Graph API on 'graph.facebook.com' 
-      // This is the "Instagram Graph API" host. When calling '/me' with a Business Token,
-      // it returns the '1784...' Business ID directly.
-      const igProfileRes = await fetch(
-        `https://graph.facebook.com/v21.0/me?fields=id,username,name,profile_picture_url&access_token=${accessToken}`
-      );
-      const igData: any = await igProfileRes.json();
-
-      if (igData.error) {
-        throw new Error(igData.error.message || "Failed to fetch Business Profile");
+      // 3. Get Username
+      const meRes = await fetch(`https://graph.instagram.com/v21.0/me?fields=username&access_token=${accessToken}`);
+      const meData: any = await meRes.json();
+      
+      if (!meData.username) {
+        throw new Error("Could not retrieve username");
       }
 
-      // 4. Save to Database using the ID from the Graph API (The 1784... ID)
+      // 4. Business Discovery (To find the 1784... ID)
+      const discoveryRes = await fetch(
+        `https://graph.instagram.com/v21.0/me?fields=business_discovery.username(${meData.username}){id,username,profile_picture_url}&access_token=${accessToken}`
+      );
+      
+      const discoveryData: any = await discoveryRes.json();
+
+      const finalInstagramId = discoveryData.business_discovery?.id || shortLivedData.user_id;
+
+      // 5. Update Database
       await (server as any).db.execute(sql`
         UPDATE clients 
         SET integrations = jsonb_set(
@@ -53,9 +58,8 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
           '{instagram}', 
           ${JSON.stringify({
             enabled: true,
-            instagramId: igData.id,
-            username: igData.username,
-            name: igData.name,
+            instagramId: finalInstagramId, 
+            username: meData.username,
             accessToken: accessToken,
             connectedAt: new Date().toISOString()
           })}::jsonb, 
@@ -64,8 +68,8 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
         WHERE id = ${clientId}
       `);
 
-      // 5. Subscribe using the Business ID
-      await fetch(`https://graph.facebook.com/v21.0/${igData.id}/subscribed_apps`, {
+      // 6. Subscribe App
+      await fetch(`https://graph.instagram.com/v21.0/${shortLivedData.user_id}/subscribed_apps`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -74,42 +78,28 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
         })
       });
 
-      return reply.send({ success: true, username: igData.username });
+      return reply.send({ success: true, username: meData.username });
 
     } catch (err: any) {
-      server.log.error({ err: err.message || err }, "Authentication Failed");
-      return reply.code(500).send({ error: "Authentication Failed: " + (err.message || "Unknown error") });
+      server.log.error({ err }, "Instagram Auth Failed");
+      return reply.code(500).send({ error: "Authentication Failed" });
     }
   });
 
   server.delete('/disconnect', async (req, reply) => {
     try {
       const clientId = Number((req.user as any).userId);
-      
-      const [client]: any = await (server as any).db.execute(sql`
-        SELECT integrations->'instagram'->>'accessToken' as token 
-        FROM clients WHERE id = ${clientId}
-      `);
+      const [client]: any = await (server as any).db.execute(sql`SELECT integrations->'instagram'->>'accessToken' as token FROM clients WHERE id = ${clientId}`);
 
       if (client?.token) {
         try {
-          await fetch(`https://graph.facebook.com/v21.0/me/permissions?access_token=${client.token}`, {
-            method: 'DELETE'
-          });
-        } catch (metaError) {
-          server.log.error({ err: metaError }, "Meta revocation failed");
-        }
+          await fetch(`https://graph.instagram.com/v21.0/me/permissions?access_token=${client.token}`, { method: 'DELETE' });
+        } catch (e) { /* ignore */ }
       }
 
-      await (server as any).db.execute(sql`
-        UPDATE clients 
-        SET integrations = integrations - 'instagram' 
-        WHERE id = ${clientId}
-      `);
-
+      await (server as any).db.execute(sql`UPDATE clients SET integrations = integrations - 'instagram' WHERE id = ${clientId}`);
       return reply.send({ success: true });
     } catch (err) {
-      server.log.error({ err }, "Disconnection Failed");
       return reply.code(500).send({ error: "Disconnection Failed" });
     }
   });
