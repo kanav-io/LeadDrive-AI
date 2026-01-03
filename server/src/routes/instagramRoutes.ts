@@ -24,7 +24,7 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
       });
 
       const shortLivedData: any = await shortLivedRes.json();
-      if (!shortLivedRes.ok) return reply.code(400).send({ error: shortLivedData.error_message || "Token exchange failed" });
+      if (!shortLivedRes.ok) return reply.code(400).send({ error: shortLivedData.error_message });
 
       // 2. Exchange for Long-Lived Token
       const longLivedRes = await fetch(
@@ -36,30 +36,45 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
       // 3. Get Username
       const meRes = await fetch(`https://graph.instagram.com/v21.0/me?fields=username&access_token=${accessToken}`);
       const meData: any = await meRes.json();
-      
-      if (!meData.username) throw new Error("Could not retrieve username");
+      const username = meData.username;
 
-      // 4. Perform Business Discovery to find the real Business ID (1784...)
-      // NOTE: This requires 'instagram_manage_insights' scope!
-      const discoveryRes = await fetch(
-        `https://graph.instagram.com/v21.0/me?fields=business_discovery.username(${meData.username}){id,username,profile_picture_url}&access_token=${accessToken}`
-      );
-      const discoveryData: any = await discoveryRes.json();
+      // 4. FIND THE BUSINESS ID (Strategy A + Strategy B)
+      let businessId: string | null = null;
 
-      // 🚨 CRITICAL CHECK: If this fails, we STOP. We do not save the wrong ID.
-      if (discoveryData.error) {
-        server.log.error({ instagramError: discoveryData.error }, "Business Discovery Failed");
+      // Strategy A: Business Discovery (Preferred)
+      try {
+        const discoveryRes = await fetch(
+          `https://graph.instagram.com/v21.0/me?fields=business_discovery.username(${username}){id}&access_token=${accessToken}`
+        );
+        const discoveryData: any = await discoveryRes.json();
+        if (discoveryData.business_discovery?.id) {
+          businessId = discoveryData.business_discovery.id;
+        }
+      } catch (e) {
+        console.log("Discovery failed, trying Media Fallback...");
+      }
+
+      // Strategy B: Media Fallback (If Discovery Failed)
+      // We look at the latest post to see who 'owns' it.
+      if (!businessId) {
+        const mediaRes = await fetch(
+          `https://graph.instagram.com/v21.0/me/media?fields=id,owner&limit=1&access_token=${accessToken}`
+        );
+        const mediaData: any = await mediaRes.json();
+        
+        if (mediaData.data && mediaData.data.length > 0) {
+          businessId = mediaData.data[0].owner?.id; // This is the 1784... ID
+        }
+      }
+
+      // 🚨 FINAL CHECK: If both failed, we cannot connect safely.
+      if (!businessId) {
         return reply.code(400).send({ 
-          error: "Could not resolve Business ID. Ensure you granted 'Insights' permissions and your account is a Business Account." 
+          error: "Could not resolve Business ID. Please ensure your account is a Business Account and HAS AT LEAST 1 POST." 
         });
       }
 
-      const businessId = discoveryData.business_discovery?.id;
-      if (!businessId) {
-         return reply.code(400).send({ error: "Account is not recognized as a Business. Please switch to Professional Account." });
-      }
-
-      // 5. Save the CORRECT Business ID (1784...)
+      // 5. Update Database with the Verified ID
       await (server as any).db.execute(sql`
         UPDATE clients 
         SET integrations = jsonb_set(
@@ -67,8 +82,8 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
           '{instagram}', 
           ${JSON.stringify({
             enabled: true,
-            instagramId: businessId, // ✅ Confirmed 1784...
-            username: meData.username,
+            instagramId: businessId, // ✅ Confirmed 1784... ID
+            username: username,
             accessToken: accessToken,
             connectedAt: new Date().toISOString()
           })}::jsonb, 
@@ -77,7 +92,7 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
         WHERE id = ${clientId}
       `);
 
-      // 6. Subscribe App (Using User ID for subscription endpoint is correct)
+      // 6. Subscribe App to Webhooks
       await fetch(`https://graph.instagram.com/v21.0/${shortLivedData.user_id}/subscribed_apps`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -87,11 +102,11 @@ const instagramRoutes: FastifyPluginAsync = async (server) => {
         })
       });
 
-      return reply.send({ success: true, username: meData.username });
+      return reply.send({ success: true, username });
 
     } catch (err: any) {
       server.log.error({ err }, "Instagram Auth Failed");
-      return reply.code(500).send({ error: "Setup Failed. Please try again." });
+      return reply.code(500).send({ error: "Authentication Failed: " + (err.message || "Unknown Error") });
     }
   });
 
