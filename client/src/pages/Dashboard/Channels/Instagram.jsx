@@ -73,9 +73,15 @@ const InstagramPage = () => {
 
     const channel = new BroadcastChannel('insta_auth');
     channel.onmessage = (event) => {
-      if (event.data === 'refresh_integrations') {
+      const data = event.data;
+      
+      if (data === 'refresh_integrations' || data?.type === 'success') {
         setIsLoading(true);
         checkBackendStatus();
+      } else if (data?.type === 'error') {
+        setIsConnecting(false);
+        setIsLoading(false);
+        showNotification('error', data.message || "Connection failed");
       }
     };
 
