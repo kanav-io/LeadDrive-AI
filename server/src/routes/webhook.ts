@@ -52,7 +52,7 @@ export default async function webhookRoutes(server: FastifyInstance) {
   server.get<{ Querystring: MetaQuery }>('/instagram', async (req, reply) => {
     const { 'hub.mode': mode, 'hub.verify_token': token, 'hub.challenge': challenge } = req.query;
     
-    if (mode === 'subscribe' && token === process.env.META_VERIFY_TOKEN) {
+    if (mode === 'subscribe' && token === process.env.INSTAGRAM_VERIFY_TOKEN) {
       return reply.code(200).header('Content-Type', 'text/plain').send(challenge);
     }
     return reply.code(403).send('Forbidden');
