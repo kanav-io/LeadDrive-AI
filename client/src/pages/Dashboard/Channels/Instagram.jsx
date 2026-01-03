@@ -94,7 +94,7 @@ const InstagramPage = () => {
       'instagram_business_basic',
       'instagram_business_manage_messages',
       'instagram_business_manage_comments',
-      'instagram_manage_insights'
+      'instagram_business_manage_insights'
     ].join(',');
 
     const authUrl = `https://www.instagram.com/oauth/authorize?enable_fb_login=0&force_authentication=true&client_id=${CLIENT_ID}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=code&scope=${scopes}#weblink`;
