@@ -85,7 +85,7 @@ export default function App() {
   // 1. Unified Keyboard Listener
   useEffect(() => {
     let buffer = "";
-    const secretGravity = "captain";
+    const secretGravity = "capta_i_n";
     const secretSnap = "kwalify";
 
     const handleKeyDown = (e) => {
