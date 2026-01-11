@@ -4,12 +4,11 @@ import {
   MessageSquare, Phone, Mail, Send, 
   Clock, Loader2, Users, BarChart3, 
   ArrowUpRight, ArrowDownLeft, Zap, FileText, UserPlus, Filter,
-  AlertTriangle, Trash2, Smartphone, ArrowLeft
+  AlertTriangle, Trash2, Smartphone, ArrowLeft, Activity // 🟢 Added Activity Icon
 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
-import { SUPPORTED_PLATFORMS, DEFAULT_PLATFORM } from '../../../../shared/src/constants';
 import { apiFetch } from '../../utils/api';
 
 // --- HELPER: Format Time ---
@@ -244,22 +243,22 @@ const LeadDataPage = () => {
       
       {/* 1. HEADER & STATS */}
       <div>
-        <h2 className="text-2xl font-bold text-white mb-4 tracking-tight px-4 md:px-0">Lead Records</h2>
+        <h2 className="text-2xl font-bold text-white mb-4 tracking-tight px-4 md:px-0">Lead Database</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-4 md:px-0">
             <Card className="p-4 bg-[#0F111A] border-white/5 flex flex-col justify-between shadow-lg">
-                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-1">Total</p>
+                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-1">Total Leads</p>
                 <div className="flex justify-between items-end"><h4 className="text-2xl font-bold text-white">{stats.total}</h4><Users className="w-4 h-4 text-indigo-400 opacity-50" /></div>
             </Card>
             <Card className="p-4 bg-[#0F111A] border-white/5 flex flex-col justify-between shadow-lg">
-                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-1">Conv. Rate</p>
+                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-1">Success Rate</p>
                 <div className="flex justify-between items-end"><h4 className="text-2xl font-bold text-emerald-400">{stats.conversion}</h4><BarChart3 className="w-4 h-4 text-emerald-400 opacity-50" /></div>
             </Card>
             <Card className="p-4 bg-[#0F111A] border-white/5 flex flex-col justify-between shadow-lg hidden md:flex">
-                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-1">Inbound</p>
+                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-1">Incoming Leads</p>
                 <div className="flex justify-between items-end"><h4 className="text-2xl font-bold text-white">{stats.inbound}</h4><ArrowDownLeft className="w-4 h-4 text-blue-400 opacity-50" /></div>
             </Card>
             <Card className="p-4 bg-[#0F111A] border-white/5 flex flex-col justify-between shadow-lg hidden md:flex">
-                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-1">Outbound</p>
+                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-1">Outreach Leads</p>
                 <div className="flex justify-between items-end"><h4 className="text-2xl font-bold text-white">{stats.outbound}</h4><ArrowUpRight className="w-4 h-4 text-orange-400 opacity-50" /></div>
             </Card>
         </div>
@@ -274,7 +273,13 @@ const LeadDataPage = () => {
           </div>
           <div className="flex gap-2 overflow-x-auto no-scrollbar">
              {['all', 'inbound', 'outbound'].map(type => (
-               <button key={type} onClick={() => setFilterType(type)} className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wide border transition-all whitespace-nowrap ${filterType === type ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-[#0F111A] text-gray-400 border-white/5 hover:text-white'}`}>{type}</button>
+               <button 
+                 key={type} 
+                 onClick={() => setFilterType(type)} 
+                 className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wide border transition-all whitespace-nowrap ${filterType === type ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-[#0F111A] text-gray-400 border-white/5 hover:text-white'}`}
+               >
+                 {type === 'all' ? 'All' : type === 'inbound' ? 'Incoming' : 'Outreach'}
+               </button>
              ))}
           </div>
         </div>
@@ -282,7 +287,29 @@ const LeadDataPage = () => {
       
       {/* 3. CONTENT AREA */}
       {filteredLeads.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-48 text-gray-500 opacity-60"><Filter className="w-10 h-10 mb-2" /><p className="text-xs font-bold uppercase">No leads found</p></div>
+        <div className="flex flex-col items-center justify-center min-h-[400px] text-center px-4 animate-in fade-in zoom-in duration-500">
+          
+          {/* Part 1: The Original No Leads Found */}
+          <div className="flex flex-col items-center justify-center text-gray-500 mb-8 opacity-80">
+             <Filter className="w-12 h-12 mb-3 opacity-50" />
+             <h3 className="text-lg font-bold text-white">No Leads Found</h3>
+             <p className="text-sm text-gray-500">Try adjusting your filters or search.</p>
+          </div>
+
+          {/* Part 2: The Overview Style Footer */}
+          <div className="w-full max-w-lg text-center py-8 border-t border-white/5 relative mt-4">
+             <div className="absolute left-1/2 -top-3 -translate-x-1/2 bg-[#050508] px-4 text-gray-500">
+               <Activity size={20} />
+             </div>
+             <h3 className="text-gray-400 text-sm font-medium">
+               Once you go live, incoming leads appear here automatically.
+             </h3>
+             <p className="text-gray-600 text-xs mt-1">
+               We update this list instantly when new messages arrive.
+             </p>
+          </div>
+
+        </div>
       ) : (
         <>
           {/* DESKTOP TABLE */}
@@ -334,9 +361,9 @@ const LeadDataPage = () => {
                          <div>
                             <h4 className="text-white font-bold text-sm leading-tight">{lead.name}</h4>
                             <div className="flex items-center gap-2 mt-1">
-                               <div className="flex items-center gap-1 text-[10px] text-gray-400 uppercase tracking-wide font-semibold">{getPlatformIcon(lead.platform)} {lead.platform}</div>
-                               <span className="text-gray-600 text-[10px]">•</span>
-                               <span className="text-gray-500 text-[10px]">{formatTimeAgo(lead.date)}</span>
+                                <div className="flex items-center gap-1 text-[10px] text-gray-400 uppercase tracking-wide font-semibold">{getPlatformIcon(lead.platform)} {lead.platform}</div>
+                                <span className="text-gray-600 text-[10px]">•</span>
+                                <span className="text-gray-500 text-[10px]">{formatTimeAgo(lead.date)}</span>
                             </div>
                          </div>
                       </div>
