@@ -11,30 +11,34 @@ let sqlClient: ReturnType<typeof postgres> | null = null;
  * Initialize and return the Drizzle DB instance (singleton).
  * Call this once during app startup.
  */
+// server/src/db/index.ts
+
 export async function createDb(): Promise<DrizzleDb> {
   if (dbInstance) return dbInstance;
 
-  // Environment variables are typically kept in UPPER_SNAKE_CASE
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('DATABASE_URL not set in environment');
 
-  // ✅ FIXED: Enforce SSL for Neon / Cloud Databases
+  const isProduction = process.env.NODE_ENV === 'production';
+  const isLocalHost = databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
+
+  const sslConfig = (isProduction || !isLocalHost) 
+    ? { rejectUnauthorized: false } 
+    : false;
+
   const sql = postgres(databaseUrl, { 
-    ssl: 'require', 
-    max: 1 // Optimization: Render Free Tier works better with low connection count
+    ssl: sslConfig, 
+    max: 1 
   });
   
   sqlClient = sql;
 
-  // create drizzle instance
   dbInstance = drizzle(sql);
 
-  // bootstrap schema (for development).
   await ensureTablesExist(sql);
 
   return dbInstance;
 }
-
 /**
  * Return the initialized Drizzle DB instance.
  */

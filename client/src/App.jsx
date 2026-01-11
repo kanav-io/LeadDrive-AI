@@ -4,6 +4,7 @@ import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import SignUpPage from './pages/SignUpPage';
 import Dashboard from './pages/DashboardLayout';
+import PrivacyPage from './pages/PrivacyPage';
 import InstagramCallback from './pages/Dashboard/Channels/InstagramCallback';
 import { apiFetch } from './utils/api';
 
@@ -23,17 +24,17 @@ const instaTextStyle = `font-size: 18px; font-weight: bold; line-height: 1.5; fo
 
 console.log(`%c${kwalifyLogo}`, logoStyle);
 console.log("%cStop!", instaStopStyle);
-console.log("%cThis is a browser feature intended for developers. If someone told you to copy and paste something here to enable a Kwalify feature or \"hack\" someone's account, it is a scam.", instaTextStyle);
+console.log("%cThis is a browser feature intended for developers.", instaTextStyle);
 
 export default function App() {
   // --- State Management ---
   const [showGravitySequence, setShowGravitySequence] = useState(false);
   const [showFinalMessage, setShowFinalMessage] = useState(false);
-  
+
   const [currentPage, setCurrentPage] = useState(() => {
-    if (window.location.pathname.includes('/integrations/instagram/callback')) {
-      return 'callback';
-    }
+    const path = window.location.pathname;
+    if (path === '/privacy') return 'privacy';
+    if (path.includes('/integrations/instagram/callback')) return 'callback';
     return localStorage.getItem('token') ? 'dashboard' : 'landing';
   });
 
@@ -89,9 +90,9 @@ export default function App() {
     const secretSnap = "kwalify";
 
     const handleKeyDown = (e) => {
-      if (e.key.length === 1) {
+      if (e.key && e.key.length === 1) {
         buffer += e.key.toLowerCase();
-        buffer = buffer.slice(-10); // Keep buffer strictly limited
+        buffer = buffer.slice(-10);
 
         if (buffer.endsWith(secretGravity)) {
           triggerGravity();
@@ -143,20 +144,53 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
+  // 4. BROWSER BACK BUTTON LISTENER
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      if (path === '/privacy') {
+        setCurrentPage('privacy');
+      } else if (path === '/') {
+        setCurrentPage('landing');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   // --- Navigation Helpers ---
+  
   const navigateToLogin = () => setCurrentPage('auth');
   const navigateToSignup = () => setCurrentPage('signup');
   const navigateToDashboard = () => setCurrentPage('dashboard');
+
+  // UPDATED PRIVACY NAV
+  const navigateToPrivacy = () => {
+    window.history.pushState({}, '', '/privacy');
+    window.scrollTo(0, 0);
+    setCurrentPage('privacy');
+  };
+
+  // UPDATED LANDING NAV
   const navigateToLanding = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('kwalify_active_tab');
+    window.history.pushState({}, '', '/');
+    window.scrollTo(0, 0);
     setCurrentPage('landing');
   };
 
   return (
     <>
       {currentPage === 'landing' && (
-        <LandingPage onLogin={navigateToLogin} onSignup={navigateToSignup} />
+        <LandingPage 
+          onLogin={navigateToLogin} 
+          onSignup={navigateToSignup}
+          onOpenPrivacy={navigateToPrivacy} 
+        />
+      )}
+
+      {currentPage === 'privacy' && (
+        <PrivacyPage onBack={navigateToLanding} />
       )}
 
       {currentPage === 'signup' && (
@@ -173,7 +207,11 @@ export default function App() {
       )}
 
       {currentPage === 'dashboard' && (
-        <Dashboard onLogout={navigateToLanding} />
+        <Dashboard onLogout={() => {
+          localStorage.removeItem('token');
+          localStorage.removeItem('kwalify_active_tab');
+          navigateToLanding();
+        }} />
       )}
 
       {currentPage === 'callback' && (
