@@ -32,7 +32,9 @@ if (!jwtSecret) {
 
 const server = Fastify({ 
   logger: true,
-  ignoreTrailingSlash: true
+  ignoreTrailingSlash: true,
+
+  bodyLimit: 30 * 1024 * 1024
  });
 
 async function bootstrap() {
