@@ -90,6 +90,10 @@ async function bootstrap() {
 
   server.get('/health', async () => ({ status: 'ok', now: new Date().toISOString() }));
 
+  server.get('/', async () => ({ status: 'online', service: 'Kwalify API 🤖' }));
+  
+  server.head('/', async (request, reply) => reply.status(200).send());
+
   try {
     await server.listen({ port: PORT, host: '0.0.0.0' });
     server.log.info(`Server listening on ${PORT}`);

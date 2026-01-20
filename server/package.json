@@ -7,7 +7,7 @@
         "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
         "build": "tsc -p .",
         "start": "tsx src/index.ts",
-        "db:push": "drizzle-kit push"
+        "db:push": "drizzle-kit push --force"
     },
     "dependencies": {
         "@fastify/cors": "^9.0.1",

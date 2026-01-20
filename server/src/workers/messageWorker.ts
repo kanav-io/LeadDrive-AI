@@ -18,7 +18,6 @@ interface JobData {
   metadata?: any;
 }
 
-// ⚡ EFFICIENCY: Fetch only top 3 chunks with >0.5 relevance
 async function getRelevantContext(sql: any, clientId: number, query: string) {
   try {
     const result = await embeddingModel.embedContent(query);
@@ -33,7 +32,6 @@ async function getRelevantContext(sql: any, clientId: number, query: string) {
       LIMIT 3
     `;
 
-    // Strict Threshold: Ignore "noise" to prevent hallucinations
     const relevant = chunks.filter((c: any) => c.similarity > 0.5);
     
     if (relevant.length === 0) return null;
@@ -57,13 +55,11 @@ const worker = new Worker<JobData>(QUEUE_NAME, async (job: Job<JobData>) => {
     if (!clients?.length) return;
     const client = clients[0];
 
-    // Credit Check
     if (client.credits <= 0) {
       console.warn(`[Worker] ⛔ Client ${client.id} OUT OF CREDITS.`);
       return;
     }
 
-    // Lead Lookup / Creation Logic
     const contactField = platform === 'telegram' ? 'telegramId' : platform === 'instagram' ? 'instagramId' : 'phone';
     const existingLeads = await sql`SELECT * FROM leads WHERE client_id = ${client.id} AND lead_contact->>${contactField} = ${from} LIMIT 1`;
     
@@ -82,8 +78,7 @@ const worker = new Worker<JobData>(QUEUE_NAME, async (job: Job<JobData>) => {
 
     let nextSeq = 0;
     
-    // Transaction: Save User Message
-    await sql.begin(async (tx) => {
+    await sql.begin(async (tx: any) => {
       const lastMsg = await tx`SELECT content, role FROM messages WHERE lead_id = ${lead.id} ORDER BY seq DESC LIMIT 1`;
       const isDuplicate = lastMsg.length > 0 && lastMsg[0].role === 'lead' && lastMsg[0].content === text;
       
@@ -93,7 +88,6 @@ const worker = new Worker<JobData>(QUEUE_NAME, async (job: Job<JobData>) => {
         
         await tx`INSERT INTO messages (lead_id, seq, role, content, platform) VALUES (${lead.id}, ${nextSeq}, 'lead', ${text}, ${platform})`;
         
-        // Deduct Credits on 20th and 60th message (Efficiency Rule)
         const countRes = await tx`SELECT COUNT(*) as total FROM messages WHERE lead_id = ${lead.id}`;
         const totalMsgs = Number(countRes[0]?.total || 0);
         if (totalMsgs === 20 || totalMsgs === 60) {
@@ -102,7 +96,6 @@ const worker = new Worker<JobData>(QUEUE_NAME, async (job: Job<JobData>) => {
       }
     });
 
-    // ⚡ CONTEXT: Only fetch last 10 messages for speed & focus
     const historyLogs = await sql`
       SELECT role, content FROM messages 
       WHERE lead_id = ${lead.id} AND seq < ${nextSeq}
@@ -112,14 +105,12 @@ const worker = new Worker<JobData>(QUEUE_NAME, async (job: Job<JobData>) => {
       role: h.role, content: h.content
     }));
 
-    // RAG Retrieval
     console.log(`[Worker] 🔍 Performing RAG Search...`);
     const knowledgeContext = await getRelevantContext(sql, client.id, text);
     
     const details = client.details || {}; 
     const agent = client.agent_config || {};
     
-    // Build Prompt
     const systemPrompt = buildRAGSystemPrompt({
       agentName: agent.botName || 'Raghav',
       companyName: details.businessName || 'Kwalify',
@@ -132,14 +123,15 @@ const worker = new Worker<JobData>(QUEUE_NAME, async (job: Job<JobData>) => {
       supportContact: details.supportPhone || "Support"
     });
 
-    // Generate & Send
     console.log(`[Worker] 🤖 Generating AI Reply...`);
     const aiReply = await generateAIResponse(text, systemPrompt, conversationHistory);
     
     await dispatchMessage(platform, client.integrations || {}, from, aiReply);
 
-    // Save Agent Reply
-    await sql`INSERT INTO messages (lead_id, seq, role, content, platform) VALUES (${lead.id}, ${nextSeq + 1}, 'agent', ${aiReply}, ${platform})`;
+    const agentSeqRes = await sql`SELECT COALESCE(MAX(seq), 0) + 1 as next_seq FROM messages WHERE lead_id = ${lead.id}`;
+    const agentSeq = agentSeqRes[0].next_seq;
+
+    await sql`INSERT INTO messages (lead_id, seq, role, content, platform) VALUES (${lead.id}, ${agentSeq}, 'agent', ${aiReply}, ${platform})`;
     console.log(`[Worker] ✅ Reply Sent.`);
 
   } catch (err) {
@@ -149,7 +141,11 @@ const worker = new Worker<JobData>(QUEUE_NAME, async (job: Job<JobData>) => {
 }, {
   connection: connection as IORedis,
   concurrency: 5,
-  limiter: { max: 10, duration: 1000 }
+  limiter: { max: 10, duration: 1000 },
+  settings: {
+    stalledInterval: 300000,
+    maxStalledCount: 3,
+  } as any
 });
 
 export default worker;
