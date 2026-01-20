@@ -12,7 +12,7 @@ if (!DB_URL) throw new Error("DATABASE_URL is missing in .env");
 const MODERN_NAMES = [
   "Kabir", "Aryan", "Vivaan", "Advait", "Reyansh", 
   "Ishaan", "Dhruv", "Arjun", "Ayaan", "Vihaan",
-  "Zara", "Myra", "Anaya", "Sana", "Kiara",
+  "Zara", "Myra", "Anaya", "Sannpx drizzle-kit pusha", "Kiara",
   "Riya", "Diya", "Isha", "Tara", "Nia",
   "Rohan", "Karan", "Simran", "Pooja", "Rahul",
   "Sam", "Sid", "Yash", "Dev", "Neil"
