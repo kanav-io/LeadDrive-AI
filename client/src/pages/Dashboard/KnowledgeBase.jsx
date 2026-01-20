@@ -177,10 +177,15 @@ const KnowledgeBasePage = () => {
 
     try {
       const token = localStorage.getItem('token');
-
-      const res = await apiFetch('/api/knowledge/upload-pdf', {
+      // ⚡️ FIX: Use standard 'fetch' here instead of 'apiFetch' 
+      // This ensures no custom headers mess up the FormData boundary.
+      const API_URL = import.meta.env.VITE_API_URL || ''; 
+      
+      const res = await fetch(`${API_URL}/api/knowledge/upload-pdf`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` },
+        headers: { 
+            'Authorization': `Bearer ${token}`
+        },
         body: payload
       });
       
@@ -193,6 +198,7 @@ const KnowledgeBasePage = () => {
         triggerSlotError('pdf', data.error || "Upload Failed");
       }
     } catch (err) { 
+        console.error(err);
         setPdfSlot({ status: 'empty' });
         triggerSlotError('pdf', "Network Error");
     }
