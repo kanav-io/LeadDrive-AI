@@ -2,16 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Search, X, 
   MessageSquare, Phone, Mail, Send, 
-  Clock, Loader2, Users, BarChart3, 
+  Loader2, Users, BarChart3, 
   ArrowUpRight, ArrowDownLeft, Zap, FileText, UserPlus, Filter,
-  AlertTriangle, Trash2, Smartphone, ArrowLeft, Activity // 🟢 Added Activity Icon
+  AlertTriangle, Trash2, Smartphone, ArrowLeft, Activity 
 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import { apiFetch } from '../../utils/api';
 
-// --- HELPER: Format Time ---
 const formatTimeAgo = (dateString) => {
   if (!dateString) return "Never";
   const date = new Date(dateString);
@@ -25,7 +24,6 @@ const formatTimeAgo = (dateString) => {
   return date.toLocaleDateString(); 
 };
 
-// --- HELPER: Exact Brand SVG Logos ---
 const getPlatformIcon = (platform) => {
   const p = platform?.toLowerCase();
   const iconMap = {
@@ -50,12 +48,10 @@ const getPlatformIcon = (platform) => {
   return iconMap[p] || <MessageSquare className="w-3 h-3 md:w-4 md:h-4 text-gray-500" />;
 };
 
-// --- HELPER: Background Blobs ---
 const GradientBlob = ({ className }) => (
   <div className={`absolute -z-10 filter blur-[100px] opacity-20 mix-blend-screen rounded-full bg-gradient-to-tr from-[#6366f1] via-[#8b5cf6] to-[#d946ef] ${className}`} />
 );
 
-// --- HELPER: Source Badge ---
 const SourceBadge = ({ source }) => {
   const s = source?.toLowerCase() || 'manual';
   if (s.includes('import')) return <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-500/10 text-indigo-400 text-[10px] font-bold uppercase tracking-wider"><FileText size={10} /> Bulk</span>;
@@ -63,7 +59,6 @@ const SourceBadge = ({ source }) => {
   return <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/5 text-gray-400 text-[10px] font-bold uppercase tracking-wider"><UserPlus size={10} /> Manual</span>;
 };
 
-// --- COMPONENT: DELETE CONFIRMATION MODAL ---
 const DeleteConfirmationModal = ({ lead, onClose, onConfirm, loading }) => (
   <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
     <div className="bg-[#0F111A] border border-red-500/20 rounded-2xl w-full max-w-sm p-6 shadow-2xl relative animate-in zoom-in-95 duration-200">
@@ -87,7 +82,6 @@ const DeleteConfirmationModal = ({ lead, onClose, onConfirm, loading }) => (
   </div>
 );
 
-// --- COMPONENT: CHAT MODAL ---
 const LeadDetailModal = ({ lead, onClose }) => {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -179,7 +173,6 @@ const LeadDetailModal = ({ lead, onClose }) => {
   );
 };
 
-// --- MAIN PAGE ---
 const LeadDataPage = () => {
   const [leads, setLeads] = useState([]);
   const [stats, setStats] = useState({ total: 0, inbound: 0, outbound: 0, conversion: '0%' });
@@ -191,6 +184,7 @@ const LeadDataPage = () => {
   const [leadToDelete, setLeadToDelete] = useState(null); 
 
   const loadLeads = async (isInitial = false) => {
+    const startTime = Date.now(); // Start Timer
     if (isInitial) setIsSyncing(true);
     else setLoading(true);
     try {
@@ -204,7 +198,17 @@ const LeadDataPage = () => {
         setStats({ total: data.stats?.total || 0, inbound: inboundCount, outbound: outboundCount, conversion: data.stats?.conversionRate || '0%' });
       }
     } catch (error) { console.error(error); } 
-    finally { if (isInitial) setTimeout(() => setIsSyncing(false), 800); else setLoading(false); }
+    finally { 
+        // 1200ms Buffer Logic
+        const elapsed = Date.now() - startTime;
+        const buffer = Math.max(0, 1200 - elapsed);
+        
+        if (isInitial) {
+            setTimeout(() => setIsSyncing(false), buffer); 
+        } else {
+            setLoading(false);
+        }
+    }
   };
 
   useEffect(() => { loadLeads(true); }, []);
@@ -232,7 +236,7 @@ const LeadDataPage = () => {
         <GradientBlob className="w-full h-full animate-pulse" />
         <div className="flex flex-col items-center gap-4 animate-pulse">
            <Users className="w-12 h-12 text-white/20" />
-           <p className="text-sm font-bold text-white/20 tracking-widest uppercase">Loading Records...</p>
+           <p className="text-sm font-bold text-white/20 tracking-widest uppercase">Syncing Records...</p>
         </div>
       </div>
     );
@@ -241,7 +245,6 @@ const LeadDataPage = () => {
   return (
     <div className="space-y-6 pb-20 md:pb-10 font-sans animate-in fade-in slide-in-from-bottom-4 duration-700">
       
-      {/* 1. HEADER & STATS */}
       <div>
         <h2 className="text-2xl font-bold text-white mb-4 tracking-tight px-4 md:px-0">Lead Database</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-4 md:px-0">
@@ -264,7 +267,6 @@ const LeadDataPage = () => {
         </div>
       </div>
 
-      {/* 2. FILTERS & SEARCH */}
       <div className="px-4 md:px-0">
         <div className="flex flex-col md:flex-row gap-3">
           <div className="relative flex-1">
@@ -285,18 +287,15 @@ const LeadDataPage = () => {
         </div>
       </div>
       
-      {/* 3. CONTENT AREA */}
       {filteredLeads.length === 0 ? (
         <div className="flex flex-col items-center justify-center min-h-[400px] text-center px-4 animate-in fade-in zoom-in duration-500">
           
-          {/* Part 1: The Original No Leads Found */}
           <div className="flex flex-col items-center justify-center text-gray-500 mb-8 opacity-80">
              <Filter className="w-12 h-12 mb-3 opacity-50" />
              <h3 className="text-lg font-bold text-white">No Leads Found</h3>
              <p className="text-sm text-gray-500">Try adjusting your filters or search.</p>
           </div>
 
-          {/* Part 2: The Overview Style Footer */}
           <div className="w-full max-w-lg text-center py-8 border-t border-white/5 relative mt-4">
              <div className="absolute left-1/2 -top-3 -translate-x-1/2 bg-[#050508] px-4 text-gray-500">
                <Activity size={20} />
@@ -312,7 +311,6 @@ const LeadDataPage = () => {
         </div>
       ) : (
         <>
-          {/* DESKTOP TABLE */}
           <Card className="hidden md:block p-0 overflow-hidden min-h-[500px] border-white/5 bg-[#0F111A] shadow-2xl">
             <table className="w-full text-left border-collapse">
               <thead className="bg-[#08090F] text-[10px] uppercase text-gray-500 font-bold tracking-widest border-b border-white/5">
@@ -351,7 +349,6 @@ const LeadDataPage = () => {
             </table>
           </Card>
 
-          {/* MOBILE LIST */}
           <div className="md:hidden space-y-3 px-4">
              {filteredLeads.map((lead) => (
                 <div key={lead.id} onClick={() => setSelectedLead(lead)} className="bg-[#0F111A] border border-white/5 rounded-2xl p-4 active:scale-[0.98] transition-transform">
@@ -379,7 +376,6 @@ const LeadDataPage = () => {
         </>
       )}
 
-      {/* MODALS */}
       {selectedLead && <LeadDetailModal lead={selectedLead} onClose={() => setSelectedLead(null)} />}
       {leadToDelete && <DeleteConfirmationModal lead={leadToDelete} onClose={() => setLeadToDelete(null)} onConfirm={confirmDelete} loading={loading} />}
     </div>

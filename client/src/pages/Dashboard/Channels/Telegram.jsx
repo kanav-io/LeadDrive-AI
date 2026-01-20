@@ -7,7 +7,6 @@ import {
 import { apiFetch } from '../../../utils/api'; 
 
 const TelegramPage = () => {
-  // --- STATE ---
   const [isLoading, setIsLoading] = useState(true);
   const [botToken, setBotToken] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
@@ -19,6 +18,9 @@ const TelegramPage = () => {
 
   useEffect(() => {
     const checkStatus = async () => {
+      // 1. Capture Start Time
+      const startTime = Date.now();
+      
       try {
         const token = localStorage.getItem('token');
         const response = await apiFetch('/api/client/integrations', {
@@ -40,7 +42,11 @@ const TelegramPage = () => {
       } catch (err) {
         console.error("Failed to fetch Telegram status", err);
       } finally {
-        setTimeout(() => setIsLoading(false), 500);
+        // 2. Dynamic Buffer Calculation (Min 1200ms)
+        const elapsed = Date.now() - startTime;
+        const buffer = Math.max(0, 1200 - elapsed);
+        
+        setTimeout(() => setIsLoading(false), buffer);
       }
     };
     checkStatus();
@@ -158,7 +164,6 @@ const TelegramPage = () => {
         .animate-silky { animation: silkyRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; opacity: 0; }
       `}</style>
 
-      {/* UI DISCONNECT WARNING */}
       {showDisconnectConfirm && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-silky">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDisconnectConfirm(false)} />
@@ -176,10 +181,8 @@ const TelegramPage = () => {
         </div>
       )}
 
-      {/* MAIN CONTENT WRAPPER */}
       <div className="space-y-6 md:space-y-8 animate-silky">
 
-        {/* HEADER */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
             <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight flex items-center gap-3">
@@ -200,14 +203,12 @@ const TelegramPage = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-            {/* LINK CARD - Fixed overflow issue with min-w-0 */}
             <div className={`md:col-span-3 border rounded-3xl p-5 md:p-6 flex flex-col justify-between relative overflow-hidden transition-all ${isConnected ? 'bg-gradient-to-br from-[#0A0B14] to-[#08090F] border-indigo-500/20' : 'bg-[#08090F] border-white/5'}`}>
               <div className="flex items-center justify-between mb-6">
                   <h3 className={`text-xs md:text-sm font-bold uppercase tracking-widest ${isConnected ? 'text-indigo-400' : 'text-gray-500'}`}>Shareable Bot Link</h3>
                   <button onClick={handleShare} disabled={!isConnected}><Share2 className={`w-4 h-4 ${isConnected ? 'text-indigo-400' : 'text-gray-600'}`} /></button>
               </div>
               
-              {/* Added min-w-0 here to force truncation on mobile */}
               <div className={`flex items-center gap-3 p-3 md:p-4 rounded-2xl border transition-all min-w-0 ${isConnected ? 'bg-black/40 border-white/10' : 'bg-black/20 border-white/5'}`}>
                   <code className={`text-xs md:text-sm truncate flex-1 font-mono min-w-0 ${isConnected ? 'text-indigo-300' : 'text-gray-600 filter blur-[4px]'}`}>{botLink}</code>
                   <button 
@@ -219,7 +220,6 @@ const TelegramPage = () => {
                   </button>
               </div>
 
-              {/* Fixed Overlay Alignment */}
               {!isConnected && (
                 <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] z-10 flex items-center justify-center p-4 text-center">
                   <div className="bg-[#08090F] px-4 py-3 rounded-full flex items-center gap-2 border border-white/10 shadow-2xl max-w-full">
@@ -230,7 +230,6 @@ const TelegramPage = () => {
               )}
             </div>
 
-            {/* QR CARD */}
             <div className="md:col-span-2 border border-white/5 bg-[#08090F] rounded-3xl p-5 md:p-6 flex flex-col items-center justify-center text-center relative overflow-hidden">
               <h3 className={`text-xs md:text-sm font-bold uppercase tracking-widest mb-6 w-full text-left ${isConnected ? 'text-white' : 'text-gray-500'}`}>Bot QR Code</h3>
               <div className={`w-32 h-32 bg-white rounded-2xl flex items-center justify-center p-3 mb-6 transition-all ${isConnected ? 'scale-100 opacity-100' : 'scale-90 opacity-20 blur-sm'}`}>
@@ -280,7 +279,6 @@ const TelegramPage = () => {
                     <input 
                         type="password"
                         placeholder="Enter Token from @BotFather..."
-                        // Changed px-6 py-5 to px-4 py-4 for mobile
                         className={`w-full bg-[#050508] border rounded-2xl px-4 py-4 md:px-6 md:py-5 text-sm text-indigo-300 outline-none focus:border-indigo-500 transition-all font-mono ${apiError ? 'border-red-500' : 'border-white/10'}`}
                         value={botToken}
                         onChange={(e) => setBotToken(e.target.value)}

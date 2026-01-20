@@ -6,9 +6,12 @@ import {
   jsonb,
   integer,
   unique,
-  varchar
+  varchar,
+  vector, 
+  index   
 } from 'drizzle-orm/pg-core';
 
+import { sql } from 'drizzle-orm'; 
 import type { InferSelectModel, InferInsertModel } from 'drizzle-orm';
 
 /**
@@ -16,20 +19,32 @@ import type { InferSelectModel, InferInsertModel } from 'drizzle-orm';
  */
 export const clients = pgTable('clients', {
   id: serial('id').primaryKey(),
-
   email: text('email').notNull().unique(), 
-  
   name: text('name').notNull(),
   passwordHash: text('password_hash').notNull(),
   createdAt: timestamp('created_at').defaultNow(),
   credits: integer('credits').default(0).notNull(),
-  productDetails: jsonb('product_details').$type<Record<string, unknown> | null>(),
-  companyDetails: jsonb('company_details').$type<Record<string, unknown> | null>(),
+  details: jsonb('details').$type<Record<string, unknown> | null>(),
   agentConfig: jsonb('agent_config').$type<Record<string, unknown> | null>(), 
   profile: jsonb('profile').$type<Record<string, unknown> | null>(),
   integrations: jsonb('integrations').$type<Record<string, unknown> | null>()
 }); 
 
+/**
+ * Knowledge Base Table
+ */
+export const knowledgeBase = pgTable('knowledge_base', {
+  id: serial('id').primaryKey(),
+  clientId: integer('client_id').notNull().references(() => clients.id, { onDelete: 'cascade' }),
+  content: text('content').notNull(),
+  sourceType: varchar('source_type', { length: 50 }).notNull(),
+  sourceName: text('source_name').notNull(),
+  embedding: vector('embedding', { dimensions: 768 }),
+  metadata: jsonb('metadata'),
+  createdAt: timestamp('created_at').defaultNow()
+}, (table) => ({
+  embeddingIndex: index('embedding_index').using('hnsw', table.embedding.op('vector_cosine_ops'))
+}));
 
 /**
  * Leads table.
@@ -85,10 +100,12 @@ export const pendingRegistrations = pgTable('pending_registrations', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
-
 /* TYPE HELPERS */
 export type Client = InferSelectModel<typeof clients>;
 export type NewClient = InferInsertModel<typeof clients>;
+
+export type KnowledgeBaseItem = InferSelectModel<typeof knowledgeBase>;
+export type NewKnowledgeBaseItem = InferInsertModel<typeof knowledgeBase>;
 
 export type Lead = InferSelectModel<typeof leads>;
 export type NewLead = InferInsertModel<typeof leads>;

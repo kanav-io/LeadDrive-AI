@@ -1,6 +1,6 @@
 import IORedis from 'ioredis';
 
-let connection;
+let connection: IORedis;
 
 // 1. Check if we have a Cloud URL (Render/Upstash)
 if (process.env.REDIS_URL) {

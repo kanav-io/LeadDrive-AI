@@ -11,8 +11,6 @@ let sqlClient: ReturnType<typeof postgres> | null = null;
  * Initialize and return the Drizzle DB instance (singleton).
  * Call this once during app startup.
  */
-// server/src/db/index.ts
-
 export async function createDb(): Promise<DrizzleDb> {
   if (dbInstance) return dbInstance;
 
@@ -39,6 +37,7 @@ export async function createDb(): Promise<DrizzleDb> {
 
   return dbInstance;
 }
+
 /**
  * Return the initialized Drizzle DB instance.
  */
@@ -69,6 +68,9 @@ export async function closeDb() {
 /* --------- Internal: ensure tables exist (simple bootstrap) --------- */
 async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
 
+  // 0. ENABLE VECTOR EXTENSION
+  await sql`CREATE EXTENSION IF NOT EXISTS vector;`;
+
   // 1. CLIENTS TABLE
   await sql`
     CREATE TABLE IF NOT EXISTS clients (
@@ -78,8 +80,7 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
       password_hash TEXT NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       credits INTEGER NOT NULL DEFAULT 0,
-      product_details JSONB,
-      company_details JSONB,
+      details JSONB,
       agent_config JSONB,
       profile JSONB,
       integrations JSONB,
@@ -87,7 +88,7 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
     );
   `;
 
-
+  // 2. LEADS TABLE
   await sql`
   CREATE TABLE IF NOT EXISTS leads (
     id SERIAL PRIMARY KEY,
@@ -118,7 +119,7 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
     );
   `;
 
-  // 4. NEW: PENDING REGISTRATIONS
+  // 4. PENDING REGISTRATIONS
   await sql`
     CREATE TABLE IF NOT EXISTS pending_registrations (
       id SERIAL PRIMARY KEY,
@@ -132,8 +133,25 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
     );
   `;
 
-  // 5. INDEXES
+  // 5. NEW: KNOWLEDGE BASE (Vectors)
+  await sql`
+    CREATE TABLE IF NOT EXISTS knowledge_base (
+      id SERIAL PRIMARY KEY,
+      client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+      content TEXT NOT NULL,
+      source_type VARCHAR(50) NOT NULL, -- 'pdf' or 'web'
+      source_name TEXT NOT NULL,        -- filename or URL
+      embedding vector(768),            -- Gemini Embedding dimensions
+      metadata JSONB,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `;
+
+  // 6. INDEXES
   await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_id ON leads(client_id);`;
   await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_serial ON leads(client_id, lead_serial DESC);`;
   await sql`CREATE INDEX IF NOT EXISTS idx_messages_lead_seq ON messages(lead_id, seq DESC);`;
+  
+  // New HNSW Index for fast AI Search
+  await sql`CREATE INDEX IF NOT EXISTS idx_knowledge_embedding ON knowledge_base USING hnsw (embedding vector_cosine_ops);`;
 }

@@ -2,13 +2,14 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import fastifyJwt from '@fastify/jwt';
 import helmet from '@fastify/helmet';
+import multipart from '@fastify/multipart';
 import dotenv from 'dotenv';
 import { createDb } from './db';
 
 // Route Imports
 import authRoutes from './routes/auth';
 import leadsRoutes from './routes/leads';
-import kbRoutes from './routes/knowledgebase';
+import kbRoutes from './routes/knowledgebase'; 
 import settingsRoutes from './routes/settings';
 import overviewRoutes from './routes/overview';
 import webhookRoutes from './routes/webhook';
@@ -38,7 +39,13 @@ async function bootstrap() {
   await server.register(cors, { origin: true });
 
   await server.register(helmet, {
-    global: true // Applies security headers to every route
+    global: true 
+  });
+  
+  await server.register(multipart, {
+    limits: {
+      fileSize: 20 * 1024 * 1024
+    }
   });
 
   await server.register(fastifyJwt as any, { secret: jwtSecret! });
@@ -68,12 +75,13 @@ async function bootstrap() {
 
   // Client-scoped resources
   await server.register(overviewRoutes, { prefix: '/api/client/overview' });
-  await server.register(kbRoutes, { prefix: '/api/client/knowledgebase' });
+  
+  await server.register(kbRoutes, { prefix: '/api/knowledge' });
+  
   await server.register(settingsRoutes, { prefix: '/api/client/settings' });
   await server.register(leadsRoutes, { prefix: '/api/client/leads' });
 
   // --- INTEGRATIONS HUB ---
-  // This handles the central JSON and registers sub-routes like /telegram
   await server.register(integrationsRoutes, { prefix: '/api/client/integrations' });
 
   await server.register(webhookRoutes, { prefix: '/api/webhooks' });

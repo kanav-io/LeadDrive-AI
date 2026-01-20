@@ -167,7 +167,7 @@ const DashboardLayout = ({ onLogout }) => {
 
       const [settingsRes, kbRes, creditsRes] = await Promise.all([
         apiFetch('/api/client/settings', { headers }),
-        apiFetch('/api/client/knowledgebase', { headers }),
+        apiFetch('/api/knowledge', { headers }),
         apiFetch('/api/client/settings/credits', { headers })
       ]);
 
@@ -194,9 +194,12 @@ const DashboardLayout = ({ onLogout }) => {
 
       if (kbRes.ok) {
         const data = await kbRes.json();
-        const co = data.companyDetails || {};
-        const prod = data.productDetails || {};
-        setNeedsKbConfig(!(isFilled(co.companyName) && isFilled(co.industry) && isFilled(prod.productName)));
+        const form = data.form || {};
+        const slots = data.slots || [];
+        const isFormFilled = isFilled(form.businessName) && isFilled(form.industry);
+        const hasData = slots.length > 0;
+
+        setNeedsKbConfig(!isFormFilled || !hasData);
       }
     } catch (error) {
       console.error("Dashboard Sync Error:", error);
@@ -224,7 +227,7 @@ const DashboardLayout = ({ onLogout }) => {
       icon: BookOpen, 
       label: 'Knowledge', 
       alert: needsKbConfig, 
-      alertText: 'Missing Data: Upload product details to activate AI.', 
+      alertText: 'Complete Identity & Upload Data.',
       tooltip: 'Upload your Price List, Product PDF, or Website Link so the AI knows what to sell.'
     },
   ];
@@ -233,8 +236,8 @@ const DashboardLayout = ({ onLogout }) => {
     { id: 'telegram', icon: Send, label: 'Telegram', color: 'text-[#229ED9]' },
     { id: 'instagram', icon: Instagram, label: 'Instagram', color: 'text-[#E1306C]' },
     { id: 'whatsapp', icon: WhatsAppLogo, label: 'WhatsApp', color: 'text-[#25D366]' },
-    { id: 'sms', icon: Phone, label: 'SMS Business', color: 'text-amber-500', disabled: true },
-    { id: 'email', icon: Mail, label: 'Email Outreach', color: 'text-blue-400', disabled: true },
+    { id: 'sms', icon: Phone, label: 'SMS', color: 'text-amber-500', disabled: true },
+    { id: 'email', icon: Mail, label: 'Email', color: 'text-blue-400', disabled: true },
   ];
 
   const getDisplayName = (profileObj) => profileObj?.fullName || "Account";

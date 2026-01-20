@@ -21,46 +21,12 @@ export const VerifyEmailSchema = z.object({
   otp: z.string().length(6, "Code must be exactly 6 digits"),
 });
 
-// --- KNOWLEDGE BASE: COMPANY (Made Critical Fields Required) ---
-export const CompanyDetailsSchema = z.object({
-  companyName: z.string().trim().min(1, "Company Name is required").max(100),
-  industry: z.string().trim().min(1, "Industry is required").max(100),
-
-  // ESSENTIAL: The AI needs to know who you are and what makes you special.
-  missionStatement: z.string().trim().min(10, "Mission Statement is required (min 10 chars)").max(MAX_TEXT_LENGTH),
-  uniqueSellingPoint: z.string().trim().min(10, "USP is required (min 10 chars)").max(MAX_TEXT_LENGTH),
-  targetAudience: z.string().trim().min(5, "Target Audience is required").max(MAX_TEXT_LENGTH),
-
-  // Operational (Optional but recommended)
-  website: z.string().trim().url("Must be a valid URL").optional().or(z.literal('')),
-  contactEmail: z.string().trim().email("Invalid contact email").optional().or(z.literal('')),
-  contactPhone: z.string().trim().max(20).optional(),
-  operatingHours: z.string().trim().max(100).optional(),
-  brandTone: z.string().trim().max(100).optional(),
-});
-
-// --- KNOWLEDGE BASE: PRODUCT (Made Critical Fields Required) ---
-export const ProductDetailsSchema = z.object({
-  productName: z.string().trim().min(1, "Product Name is required").max(100),
-  pricingModel: z.string().trim().min(1, "Pricing Model is required").max(MAX_TEXT_LENGTH),
-
-  // ESSENTIAL: The AI cannot sell a product it doesn't understand.
-  description: z.string().trim().min(20, "Product Description is required (min 20 chars)").max(MAX_LONG_TEXT_LENGTH),
-  painPoints: z.string().trim().min(10, "Pain Points are required").max(MAX_LONG_TEXT_LENGTH),
-  keyFeatures: z.string().trim().min(10, "Key Features are required").max(MAX_LONG_TEXT_LENGTH),
-
-  // Sales Context (Optional but helpful)
-  pricingTiers: z.string().trim().max(MAX_LONG_TEXT_LENGTH).optional(),
-  activeOffers: z.string().trim().max(MAX_TEXT_LENGTH).optional(),
-  competitors: z.string().trim().max(MAX_TEXT_LENGTH).optional(),
-  objections: z.string().trim().max(MAX_LONG_TEXT_LENGTH).optional(),
-  guaranteePolicy: z.string().trim().max(MAX_TEXT_LENGTH).optional(),
-  caseStudies: z.string().trim().max(MAX_LONG_TEXT_LENGTH).optional(),
-});
-
-export const KnowledgebasePayload = z.object({
-  companyDetails: CompanyDetailsSchema,
-  productDetails: ProductDetailsSchema
+export const BusinessIdentitySchema = z.object({
+  businessName: z.string({ required_error: "Business Name is required" }).trim().min(1, "Business Name is required").max(100),
+  industry: z.string({ required_error: "Industry is required" }).trim().min(1, "Industry is required").max(100),
+  supportEmail: z.string().trim().email("Invalid email address").optional().or(z.literal('')),
+  supportPhone: z.string().trim().max(20, "Phone number too long").optional().or(z.literal('')),
+  redirectUrl: z.string().trim().url("Must be a valid URL (https://...)").optional().or(z.literal('')),
 });
 
 
@@ -189,9 +155,7 @@ export const SendMessageSchema = z.object({
 export type LoginDto = z.infer<typeof LoginSchema>;
 export type SignupDto = z.infer<typeof SignupSchema>;
 export type VerifyEmailInput = z.infer<typeof VerifyEmailSchema>;
-export type CompanyDetailsDto = z.infer<typeof CompanyDetailsSchema>;
-export type ProductDetailsDto = z.infer<typeof ProductDetailsSchema>;
-export type KnowledgebaseDto = z.infer<typeof KnowledgebasePayload>;
+export type BusinessIdentityDto = z.infer<typeof BusinessIdentitySchema>;
 export type SettingsDto = z.infer<typeof SettingsPayload>;
 export type ChangePasswordDto = z.infer<typeof ChangePasswordSchema>;
 export type LeadCreate = z.infer<typeof LeadInputSchema>;
