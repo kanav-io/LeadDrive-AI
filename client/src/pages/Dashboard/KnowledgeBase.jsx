@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import InputGroup from '../../components/ui/InputGroup';
+import { apiFetch } from '../../utils/api';
 
 const GradientBlob = ({ className }) => (
   <div className={`absolute -z-10 filter blur-[100px] opacity-20 mix-blend-screen rounded-full bg-gradient-to-tr from-[#6366f1] via-[#8b5cf6] to-[#d946ef] ${className}`} />
@@ -43,7 +44,8 @@ const KnowledgeBasePage = () => {
   const fetchData = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/knowledge', {
+      // ✅ USE apiFetch
+      const res = await apiFetch('/api/knowledge', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -122,7 +124,8 @@ const KnowledgeBasePage = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/knowledge', {
+      // ✅ USE apiFetch
+      const res = await apiFetch('/api/knowledge', {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -174,7 +177,8 @@ const KnowledgeBasePage = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/knowledge/upload-pdf', {
+
+      const res = await apiFetch('/api/knowledge/upload-pdf', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
         body: payload
@@ -206,7 +210,8 @@ const KnowledgeBasePage = () => {
     
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/knowledge/sync-web', {
+      // ✅ USE apiFetch
+      const res = await apiFetch('/api/knowledge/sync-web', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ url })
@@ -233,7 +238,8 @@ const KnowledgeBasePage = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/knowledge/slot/${type}`, {
+      // ✅ USE apiFetch
+      const res = await apiFetch(`/api/knowledge/slot/${type}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
