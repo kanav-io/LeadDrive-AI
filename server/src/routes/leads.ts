@@ -2,7 +2,7 @@ import { FastifyPluginAsync } from 'fastify';
 import { eq, desc, and } from 'drizzle-orm';
 import { leads, messages, type Lead, type Message } from '../db/schema';
 import { LeadInputSchema, LeadInputBase } from '../schemas';
-import { DEFAULT_PLATFORM } from '../../../shared/src/constants';
+import { DEFAULT_PLATFORM } from '../lib/constants';
 import { z } from 'zod';
 
 const leadsRoutes: FastifyPluginAsync = async (server) => {
