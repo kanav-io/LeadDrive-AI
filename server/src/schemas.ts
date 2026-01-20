@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SUPPORTED_PLATFORMS, DEFAULT_PLATFORM } from '../../shared/src/constants';
+import { SUPPORTED_PLATFORMS, DEFAULT_PLATFORM } from './lib/constants';
 
 const MAX_TEXT_LENGTH = 1000;
 const MAX_LONG_TEXT_LENGTH = 3000;
