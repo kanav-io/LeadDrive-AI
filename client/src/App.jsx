@@ -87,7 +87,7 @@ export default function App() {
   useEffect(() => {
     let buffer = "";
     const secretGravity = "capta_i_n";
-    const secretSnap = "kwalify";
+    const secretSnap = "kwalify_";
 
     const handleKeyDown = (e) => {
       if (e.key && e.key.length === 1) {
