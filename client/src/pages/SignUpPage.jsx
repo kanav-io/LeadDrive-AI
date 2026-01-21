@@ -10,12 +10,13 @@ import {
   Loader2,
   CheckCircle2,
   AlertTriangle,
-  RefreshCcw 
+  RefreshCcw,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { extractValidationErrors } from '../utils/formUtils';
 
-/* --- ASSETS: LOGOS --- */
 const GoogleLogo = () => (
   <svg className="w-5 h-5" viewBox="0 0 24 24">
     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -44,56 +45,69 @@ const SlackLogo = () => (
   </svg>
 );
 
-/* --- INPUT COMPONENT --- */
-const InputField = ({ label, error, icon: Icon, disabled, ...props }) => (
-  <div className="space-y-1.5">
-    <label className="text-[11px] font-bold text-gray-400 uppercase tracking-widest ml-1">
-      {label} {props.required && <span className="text-indigo-500">*</span>}
-    </label>
-    <div className={`relative group transition-all duration-300 ${error ? 'animate-shake' : ''}`}>
-      <div className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors duration-300 ${error ? 'text-red-400' : 'text-gray-500 group-focus-within:text-indigo-400'}`}>
-        {Icon && <Icon size={18} />}
-      </div>
-      <input
-        disabled={disabled}
-        className={`
-          w-full bg-[#0F111A] text-white placeholder-gray-600 
-          border rounded-xl py-3.5 pl-11 pr-4 text-sm font-medium
-          focus:outline-none focus:ring-1 transition-all duration-300
-          disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-900
-          ${error
-            ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20'
-            : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/20 hover:border-white/20'
-          }
-        `}
-        {...props}
-      />
-    </div>
-    {error && (
-      <div className="flex items-center gap-1.5 text-red-400 text-xs pl-1 animate-in fade-in slide-in-from-top-1">
-        <AlertTriangle size={12} />
-        <span>{error}</span>
-      </div>
-    )}
-  </div>
-);
+const InputField = ({ label, error, icon: Icon, disabled, type = 'text', ...props }) => {
+  const [showPassword, setShowPassword] = useState(false);
+  const isPassword = type === 'password';
 
-/* --- NEW: OTP 6-BOX COMPONENT --- */
+  return (
+    <div className="space-y-1.5">
+      <label className="text-[11px] font-bold text-gray-400 uppercase tracking-widest ml-1">
+        {label} {props.required && <span className="text-indigo-500">*</span>}
+      </label>
+      <div className={`relative group transition-all duration-300 ${error ? 'animate-shake' : ''}`}>
+        <div className={`absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors duration-300 ${error ? 'text-red-400' : 'text-gray-500 group-focus-within:text-indigo-400'}`}>
+          {Icon && <Icon size={18} />}
+        </div>
+        <input
+          disabled={disabled}
+          type={isPassword ? (showPassword ? 'text' : 'password') : type}
+          className={`
+            w-full bg-[#0F111A] text-white placeholder-gray-600 
+            border rounded-xl py-3.5 pl-11 
+            ${isPassword ? 'pr-12' : 'pr-4'}
+            text-sm font-medium
+            focus:outline-none focus:ring-1 transition-all duration-300
+            disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-900
+            ${error
+              ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20'
+              : 'border-white/10 focus:border-indigo-500 focus:ring-indigo-500/20 hover:border-white/20'
+            }
+          `}
+          {...props}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-500 hover:text-indigo-400 transition-colors focus:outline-none"
+            tabIndex={-1}
+          >
+            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        )}
+      </div>
+      {error && (
+        <div className="flex items-center gap-1.5 text-red-400 text-xs pl-1 animate-in fade-in slide-in-from-top-1">
+          <AlertTriangle size={12} />
+          <span>{error}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const OTPInput = ({ value, onChange, error }) => {
   const inputs = useRef([]);
 
-  // Split string into array for inputs, pad with empty strings
   const otpArray = value.split('').concat(new Array(6).fill('')).slice(0, 6);
 
   const handleInput = (e, index) => {
     const val = e.target.value;
     
-    // Check if it's a number
     if (!/^\d*$/.test(val)) return;
 
     const newOtp = value.split('');
     
-    // Handle typing a single digit
     if (val.length === 1) {
       newOtp[index] = val;
       onChange(newOtp.join(''));
@@ -102,11 +116,10 @@ const OTPInput = ({ value, onChange, error }) => {
   };
 
   const handleKeyDown = (e, index) => {
-    // Handle Backspace
     if (e.key === 'Backspace' && !otpArray[index] && index > 0) {
       inputs.current[index - 1].focus();
       const newOtp = value.split('');
-      newOtp[index - 1] = ''; // Clear previous
+      newOtp[index - 1] = ''; 
       onChange(newOtp.join(''));
     } else if (e.key === 'Backspace' && otpArray[index]) {
       const newOtp = value.split('');
@@ -160,7 +173,6 @@ const OTPInput = ({ value, onChange, error }) => {
 };
 
 const SignUpPage = ({ onNavigateToLogin, onBack }) => {
-  // State: 'details' | 'otp' | 'success'
   const [step, setStep] = useState('details');
   const [formData, setFormData] = useState({
     name: '',
@@ -173,10 +185,8 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
   const [globalError, setGlobalError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
 
-  // --- Resend Timer State ---
   const [resendTimer, setResendTimer] = useState(0);
 
-  // --- Handle Timer Countdown ---
   useEffect(() => {
     let interval;
     if (resendTimer > 0) {
@@ -198,7 +208,6 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  /* --- STEP 1: SIGNUP (Request OTP) --- */
   const handleSignup = async (e) => {
     if (e) e.preventDefault();
     if (resendTimer > 0) return;
@@ -243,7 +252,6 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
     await handleSignup(); 
   };
 
-  /* --- STEP 2: VERIFY OTP --- */
   const handleVerify = async (e) => {
     e.preventDefault();
     setIsLoading(true);
@@ -285,7 +293,6 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
   return (
     <div className="h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#050508] flex font-sans text-white overflow-hidden">
 
-      {/* --- LEFT SIDE (Hidden on Mobile) --- */}
       <div className="hidden lg:flex w-1/2 relative bg-[#08090F] flex-col justify-between p-12 border-r border-white/5">
         <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
           <div className="absolute top-[-20%] left-[-20%] w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-[120px]"></div>
@@ -299,8 +306,8 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
             <path d="M55 20H80L60 50L80 80H55L35 50L55 20Z" fill="white" />
             <defs>
               <linearGradient id="grad-dev" x1="20" y1="20" x2="45" y2="80" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#6366f1" />
-                <stop offset="1" stopColor="#3b82f6" />
+                <stop stopColor="#818cf8" />
+                <stop offset="1" stopColor="#60a5fa" />
               </linearGradient>
             </defs>
           </svg>
@@ -309,7 +316,7 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
 
         <div className="relative z-10 max-w-lg">
           <h1 className="text-4xl font-bold leading-tight mb-6">
-            Your Digital Sales Team <br /> is ready to deploy.
+            Your Digital Sales Team <br /> is ready to deploy
           </h1>
           <div className="space-y-6">
             <div className="flex gap-4">
@@ -318,7 +325,7 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
               </div>
               <div>
                 <h3 className="text-white font-bold">Instant Setup</h3>
-                <p className="text-gray-400 text-sm">Connect WhatsApp & Instagram in minutes.</p>
+                <p className="text-gray-400 text-sm">Connect WhatsApp & Instagram in minutes</p>
               </div>
             </div>
             <div className="flex gap-4">
@@ -327,18 +334,17 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
               </div>
               <div>
                 <h3 className="text-white font-bold">Auto-Qualification</h3>
-                <p className="text-gray-400 text-sm">Filter leads before they reach your CRM.</p>
+                <p className="text-gray-400 text-sm">Filter leads before they reach your CRM</p>
               </div>
             </div>
           </div>
         </div>
 
         <div className="relative z-10 text-xs text-gray-500">
-          © 2025 Kwalify Inc. Enterprise System.
+          © 2025 Kwalify Inc. Enterprise System
         </div>
       </div>
 
-      {/* --- RIGHT SIDE (Scrollable & Responsive) --- */}
       <div className="w-full lg:w-1/2 h-full bg-[#050508] relative overflow-y-auto">
         
         <button
@@ -399,7 +405,6 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
                       value={formData.name}
                       onChange={(e) => handleChange('name', e.target.value)}
                       error={fieldErrors.name}
-                      /* ADDED: Disabled while timer runs */
                       disabled={isLoading || resendTimer > 0}
                     />
 
@@ -412,7 +417,6 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
                       value={formData.email}
                       onChange={(e) => handleChange('email', e.target.value)}
                       error={fieldErrors.email}
-                      /* ADDED: Disabled while timer runs */
                       disabled={isLoading || resendTimer > 0}
                     />
 
@@ -425,7 +429,6 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
                       value={formData.password}
                       onChange={(e) => handleChange('password', e.target.value)}
                       error={fieldErrors.password}
-                      /* ADDED: Disabled while timer runs */
                       disabled={isLoading || resendTimer > 0}
                     />
                   </>
@@ -433,7 +436,6 @@ const SignUpPage = ({ onNavigateToLogin, onBack }) => {
 
                 {step === 'otp' && (
                   <>
-                     {/* ADDED: New 6-box input component */}
                      <OTPInput 
                         value={formData.otp}
                         onChange={(val) => handleChange('otp', val)}

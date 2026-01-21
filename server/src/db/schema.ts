@@ -100,6 +100,16 @@ export const pendingRegistrations = pgTable('pending_registrations', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+export const passwordResets = pgTable('password_resets', {
+  id: serial('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  otp: text('otp'),                    
+  otpExpiry: timestamp('otp_expiry'),
+  resetToken: text('reset_token'),      
+  resetTokenExpiry: timestamp('reset_token_expiry'),
+  createdAt: timestamp('created_at').defaultNow()
+});
+
 /* TYPE HELPERS */
 export type Client = InferSelectModel<typeof clients>;
 export type NewClient = InferInsertModel<typeof clients>;
@@ -115,3 +125,6 @@ export type NewMessage = InferInsertModel<typeof messages>;
 
 export type PendingRegistration = InferSelectModel<typeof pendingRegistrations>;
 export type NewPendingRegistration = InferInsertModel<typeof pendingRegistrations>;
+
+export type PasswordReset = InferSelectModel<typeof passwordResets>;
+export type NewPasswordReset = InferInsertModel<typeof passwordResets>;

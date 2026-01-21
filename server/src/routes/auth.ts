@@ -1,15 +1,19 @@
 import { FastifyPluginAsync } from 'fastify';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { type DrizzleDb } from '../db';
 import bcrypt from 'bcrypt';
-import { clients, pendingRegistrations } from '../db/schema';
+import crypto from 'crypto';
+import { clients, pendingRegistrations, passwordResets } from '../db/schema';
 import {
   LoginSchema,
   SignupSchema,
   ChangePasswordSchema,
-  VerifyEmailSchema
+  VerifyEmailSchema,
+  ForgotPasswordRequestSchema, 
+  VerifyResetOtpSchema,        
+  ResetPasswordSchema
 } from '../schemas';
-import { sendOtpEmail } from '../utils/email';
+import { sendOtpEmail, sendPasswordResetSuccessEmail } from '../utils/email';
 import { Console } from 'console';
 
 const authRoutes: FastifyPluginAsync = async (server) => {
@@ -208,6 +212,159 @@ const authRoutes: FastifyPluginAsync = async (server) => {
       return reply.code(500).send({ error: 'Internal Server Error' });
     }
   });
+
+  // STEP 1: Request OTP
+  server.post('/forgot-password', async (req, reply) => {
+    try {
+      const parsed = ForgotPasswordRequestSchema.safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: 'Invalid email', details: parsed.error.format() });
+
+      const { email } = parsed.data;
+
+      // 1. Check if user actually exists
+      const user = await server.db.select().from(clients).where(eq(clients.email, email)).limit(1);
+      
+      // If user DOES exist, generate OTP. If not, do nothing (security best practice).
+      if (user.length > 0) {
+        const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 mins
+
+        // Upsert into password_resets
+        await server.db.insert(passwordResets)
+          .values({
+            email,
+            otp: otpCode,
+            otpExpiry: otpExpires,
+            resetToken: null, 
+            resetTokenExpiry: null
+          })
+          .onConflictDoUpdate({
+            target: passwordResets.email,
+            set: {
+              otp: otpCode,
+              otpExpiry: otpExpires,
+              resetToken: null, // Critical: Invalidate old tokens
+              resetTokenExpiry: null
+            }
+          });
+
+        await sendOtpEmail(email, otpCode);
+      }
+
+      // Always return success so hackers can't enumerate emails
+      return reply.code(200).send({ message: 'If an account exists, an OTP has been sent.' });
+
+    } catch (err) {
+      server.log.error(err);
+      return reply.code(500).send({ error: 'Internal error processing request' });
+    }
+  });
+
+  // STEP 2: Verify OTP & Exchange for Token
+  server.post('/verify-reset-otp', async (req, reply) => {
+    try {
+      const parsed = VerifyResetOtpSchema.safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: 'Validation Error' });
+
+      const { email, otp } = parsed.data;
+
+      // Find record with matching Email AND OTP
+      const record = await server.db.select()
+        .from(passwordResets)
+        .where(and(
+          eq(passwordResets.email, email),
+          eq(passwordResets.otp, otp)
+        ))
+        .limit(1);
+
+      if (record.length === 0) {
+        return reply.code(400).send({ error: 'Invalid or expired OTP' });
+      }
+
+      const resetRequest = record[0];
+
+      // Check OTP Expiry
+      if (!resetRequest.otpExpiry || new Date() > resetRequest.otpExpiry) {
+        return reply.code(400).send({ error: 'OTP has expired' });
+      }
+
+      // Generate Secure Token (The "Ticket")
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const tokenExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 mins
+
+      // Update DB: Clear OTP, Set Token
+      await server.db.update(passwordResets)
+        .set({
+          otp: null, // Burn the OTP
+          otpExpiry: null,
+          resetToken: resetToken,
+          resetTokenExpiry: tokenExpiry
+        })
+        .where(eq(passwordResets.email, email));
+
+      // Return Token to Frontend
+      return reply.code(200).send({
+        message: 'OTP Verified',
+        resetToken: resetToken 
+      });
+
+    } catch (err) {
+      server.log.error(err);
+      return reply.code(500).send({ error: 'Verification failed' });
+    }
+  });
+
+  // STEP 3: Reset Password (using Token)
+  server.post('/reset-password', async (req, reply) => {
+    try {
+      const parsed = ResetPasswordSchema.safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: 'Validation Error', details: parsed.error.format() });
+
+      const { resetToken, newPassword } = parsed.data;
+
+      // Find record by Token
+      const record = await server.db.select()
+        .from(passwordResets)
+        .where(eq(passwordResets.resetToken, resetToken))
+        .limit(1);
+
+      if (record.length === 0) {
+        return reply.code(400).send({ error: 'Invalid reset token' });
+      }
+
+      const resetRequest = record[0];
+
+      // Check Token Expiry
+      if (!resetRequest.resetTokenExpiry || new Date() > resetRequest.resetTokenExpiry) {
+        return reply.code(400).send({ error: 'Reset token has expired. Please start over.' });
+      }
+
+      const userEmail = resetRequest.email;
+      const newHash = await bcrypt.hash(newPassword, 10);
+
+      // TRANSACTION: Update User & Cleanup
+      await server.db.transaction(async (tx: DrizzleDb) => {
+        await tx.update(clients)
+          .set({ passwordHash: newHash })
+          .where(eq(clients.email, userEmail));
+
+        await tx.delete(passwordResets)
+          .where(eq(passwordResets.email, userEmail));
+      });
+
+      // Send Success Email (fire and forget)
+      if (typeof sendPasswordResetSuccessEmail === 'function') {
+         sendPasswordResetSuccessEmail(userEmail).catch((err : any) => server.log.error('Failed to send success email', err));
+      }
+
+      return reply.code(200).send({ success: true, message: 'Password reset successfully.' });
+
+    } catch (err) {
+      server.log.error(err);
+      return reply.code(500).send({ error: 'Password reset failed' });
+    }
+  });
+
 };
 
 export default authRoutes;

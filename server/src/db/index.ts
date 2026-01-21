@@ -147,6 +147,19 @@ async function ensureTablesExist(sql: ReturnType<typeof postgres>) {
     );
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS password_resets (
+      id SERIAL PRIMARY KEY,
+      email TEXT NOT NULL,
+      otp TEXT,                     
+      otp_expiry TIMESTAMP,         
+      reset_token TEXT,             
+      reset_token_expiry TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT uniq_reset_email UNIQUE (email)
+    );
+  `;
+
   // 6. INDEXES
   await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_id ON leads(client_id);`;
   await sql`CREATE INDEX IF NOT EXISTS idx_leads_client_serial ON leads(client_id, lead_serial DESC);`;

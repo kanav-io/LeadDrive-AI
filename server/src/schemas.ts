@@ -151,6 +151,23 @@ export const SendMessageSchema = z.object({
   text: z.string().trim().min(1, "Message text is required").max(2000, "Message too long"),
 });
 
+
+// --- PASSWORD RESET FLOW ---
+
+export const ForgotPasswordRequestSchema = z.object({
+  email: z.string().trim().email("Please enter a valid email address"),
+});
+
+export const VerifyResetOtpSchema = z.object({
+  email: z.string().trim().email(),
+  otp: z.string().trim().length(6, "Code must be exactly 6 digits"),
+});
+
+export const ResetPasswordSchema = z.object({
+  resetToken: z.string().min(1, "Reset token is required"),
+  newPassword: z.string().min(PASSWORD_MIN_LENGTH, "Password must be at least 8 characters"),
+});
+
 // TYPES
 export type LoginDto = z.infer<typeof LoginSchema>;
 export type SignupDto = z.infer<typeof SignupSchema>;
@@ -162,3 +179,6 @@ export type LeadCreate = z.infer<typeof LeadInputSchema>;
 export type BulkImportPayload = z.infer<typeof BulkImportSchema>;
 export type SendMessagePayload = z.infer<typeof SendMessageSchema>;
 export type Integrations = z.infer<typeof IntegrationsSchema>;
+export type ForgotPasswordRequestDto = z.infer<typeof ForgotPasswordRequestSchema>;
+export type VerifyResetOtpDto = z.infer<typeof VerifyResetOtpSchema>;
+export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;
