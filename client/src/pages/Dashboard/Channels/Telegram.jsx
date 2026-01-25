@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Send, Copy, CheckCircle2, 
   RefreshCcw, ShieldCheck, QrCode,
-  Info, Zap, Download, Lock, Share2, AlertTriangle
+  Info, Zap, Download, Lock, Share2, AlertTriangle, ExternalLink
 } from 'lucide-react';
 import { apiFetch } from '../../../utils/api'; 
 
@@ -18,7 +18,6 @@ const TelegramPage = () => {
 
   useEffect(() => {
     const checkStatus = async () => {
-      // 1. Capture Start Time
       const startTime = Date.now();
       
       try {
@@ -42,7 +41,6 @@ const TelegramPage = () => {
       } catch (err) {
         console.error("Failed to fetch Telegram status", err);
       } finally {
-        // 2. Dynamic Buffer Calculation (Min 1200ms)
         const elapsed = Date.now() - startTime;
         const buffer = Math.max(0, 1200 - elapsed);
         
@@ -275,19 +273,30 @@ const TelegramPage = () => {
 
                 {!isConnected ? (
                 <div className="space-y-4">
-                    <div className="relative">
-                    <input 
-                        type="password"
-                        placeholder="Enter Token from @BotFather..."
-                        className={`w-full bg-[#050508] border rounded-2xl px-4 py-4 md:px-6 md:py-5 text-sm text-indigo-300 outline-none focus:border-indigo-500 transition-all font-mono ${apiError ? 'border-red-500' : 'border-white/10'}`}
-                        value={botToken}
-                        onChange={(e) => setBotToken(e.target.value)}
-                    />
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                        <a href="https://t.me/botfather" target="_blank" rel="noreferrer" className="text-[10px] font-bold text-indigo-400 hover:underline">Get Token</a>
+                    {/* NEW LAYOUT: Label + Link on top */}
+                    <div>
+                        <div className="flex justify-between items-center mb-2 px-1">
+                            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Access Token</label>
+                            <a 
+                                href="https://t.me/botfather" 
+                                target="_blank" 
+                                rel="noreferrer" 
+                                className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors"
+                            >
+                                Get Token <ExternalLink size={10} />
+                            </a>
+                        </div>
+                        <input 
+                            type="password"
+                            placeholder="Paste token here..."
+                            className={`w-full bg-[#050508] border rounded-2xl px-4 py-4 md:px-6 md:py-5 text-sm text-indigo-300 outline-none focus:border-indigo-500 transition-all font-mono ${apiError ? 'border-red-500' : 'border-white/10'}`}
+                            value={botToken}
+                            onChange={(e) => setBotToken(e.target.value)}
+                        />
                     </div>
-                    </div>
+
                     {apiError && <p className="text-xs text-red-500 ml-2">{apiError}</p>}
+                    
                     <button 
                     onClick={handleVerify}
                     disabled={!botToken || isVerifying}

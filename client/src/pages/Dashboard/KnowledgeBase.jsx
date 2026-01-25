@@ -4,7 +4,7 @@ import {
   Settings2, FileUp, Mail, Phone,
   Link as LinkIcon, Building2,
   CheckCircle2, Loader2, UploadCloud,
-  Info, AlertCircle, X, AlertTriangle, BookOpen
+  Info, AlertCircle, X, AlertTriangle, BookOpen, XCircle
 } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import InputGroup from '../../components/ui/InputGroup';
@@ -17,11 +17,12 @@ const GradientBlob = ({ className }) => (
 const KnowledgeBasePage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [successMessage, setSuccessMessage] = useState(false);
+  
+  // Notification States
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showError, setShowError] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState({});
-  const [globalError, setGlobalError] = useState(false);
-  
   const [pdfError, setPdfError] = useState(null);
   const [webError, setWebError] = useState(null);
 
@@ -44,7 +45,6 @@ const KnowledgeBasePage = () => {
   const fetchData = async () => {
     try {
       const token = localStorage.getItem('token');
-      // ✅ USE apiFetch
       const res = await apiFetch('/api/knowledge', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -99,12 +99,16 @@ const KnowledgeBasePage = () => {
     }
   };
 
+  // Auto-Dismiss Notifications
   useEffect(() => {
-    if (successMessage) {
-      const timer = setTimeout(() => setSuccessMessage(false), 3000);
+    if (showSuccess || showError) {
+      const timer = setTimeout(() => {
+        setShowSuccess(false);
+        setShowError(false);
+      }, 3000); // Disappears after 3 seconds
       return () => clearTimeout(timer);
     }
-  }, [successMessage]);
+  }, [showSuccess, showError]);
 
   const triggerSlotError = (type, message) => {
     if (type === 'pdf') {
@@ -119,12 +123,11 @@ const KnowledgeBasePage = () => {
   const handleSave = async () => {
     setIsSaving(true);
     setFieldErrors({});
-    setSuccessMessage(false);
-    setGlobalError(false);
+    setShowSuccess(false);
+    setShowError(false);
 
     try {
       const token = localStorage.getItem('token');
-      // ✅ USE apiFetch
       const res = await apiFetch('/api/knowledge', {
         method: 'PUT',
         headers: {
@@ -137,8 +140,11 @@ const KnowledgeBasePage = () => {
       const data = await res.json();
 
       if (res.ok) {
-        setSuccessMessage(true);
+        setShowSuccess(true);
       } else {
+        // ALWAYS trigger error notification, even if it's just field validation
+        setShowError(true); 
+        
         if (res.status === 400 && data.details) {
           const errors = {};
           Object.keys(data.details).forEach(field => {
@@ -147,13 +153,11 @@ const KnowledgeBasePage = () => {
             }
           });
           setFieldErrors(errors);
-        } else {
-          setGlobalError(true);
         }
       }
     } catch (error) {
       console.error(error);
-      setGlobalError(true);
+      setShowError(true);
     } finally {
       setIsSaving(false);
     }
@@ -177,8 +181,6 @@ const KnowledgeBasePage = () => {
 
     try {
       const token = localStorage.getItem('token');
-      // ⚡️ FIX: Use standard 'fetch' here instead of 'apiFetch' 
-      // This ensures no custom headers mess up the FormData boundary.
       const API_URL = import.meta.env.VITE_API_URL || ''; 
       
       const res = await fetch(`${API_URL}/api/knowledge/upload-pdf`, {
@@ -216,7 +218,6 @@ const KnowledgeBasePage = () => {
     
     try {
       const token = localStorage.getItem('token');
-      // ✅ USE apiFetch
       const res = await apiFetch('/api/knowledge/sync-web', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -244,7 +245,6 @@ const KnowledgeBasePage = () => {
 
     try {
       const token = localStorage.getItem('token');
-      // ✅ USE apiFetch
       const res = await apiFetch(`/api/knowledge/slot/${type}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
@@ -272,6 +272,25 @@ const KnowledgeBasePage = () => {
     <div className="min-h-screen bg-black text-white px-4 md:px-6 pt-4 pb-20 relative overflow-hidden font-sans">
       <GradientBlob className="w-full max-w-[800px] h-[800px] top-[-20%] -left-40 animate-pulse" />
 
+      {/* --- FLOATING NOTIFICATIONS (Dynamic Island Style) --- */}
+      <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[150] w-full max-w-sm pointer-events-none flex justify-center">
+        
+        {showSuccess && (
+          <div className="pointer-events-auto flex items-center gap-3 px-5 py-2.5 bg-[#0F111A]/90 backdrop-blur-xl border border-emerald-500/20 rounded-full shadow-[0_0_40px_-10px_rgba(16,185,129,0.3)] animate-in slide-in-from-top-4 fade-in duration-300">
+            <CheckCircle2 size={18} className="text-emerald-400 fill-emerald-950" />
+            <span className="text-sm font-bold text-white tracking-wide">Changes Saved</span>
+          </div>
+        )}
+
+        {showError && (
+          <div className="pointer-events-auto flex items-center gap-3 px-5 py-2.5 bg-[#0F111A]/90 backdrop-blur-xl border border-red-500/20 rounded-full shadow-[0_0_40px_-10px_rgba(239,68,68,0.3)] animate-in slide-in-from-top-4 fade-in duration-300">
+            <XCircle size={18} className="text-red-400 fill-red-950" />
+            <span className="text-sm font-bold text-white tracking-wide">Save Failed !</span>
+          </div>
+        )}
+
+      </div>
+
       {showWebModal && (
         <UrlInputModal 
             onClose={() => setShowWebModal(false)} 
@@ -295,19 +314,6 @@ const KnowledgeBasePage = () => {
               Agent Knowledge
             </h1>
             <p className="text-gray-500 text-sm mt-0.5">Train your AI with your business identity and data.</p>
-          </div>
-
-          <div className="flex items-center gap-4 h-6 self-start md:self-auto">
-            {successMessage && (
-              <span className="animate-in fade-in slide-in-from-right-4 duration-500 animate-out fade-out slide-out-to-right-4 fill-mode-forwards text-emerald-400 text-[10px] md:text-xs font-bold uppercase tracking-widest bg-emerald-500/5 px-3 py-1 rounded-full border border-emerald-500/10 flex items-center gap-2">
-                <CheckCircle2 size={12} /> Saved Successfully
-              </span>
-            )}
-            {globalError && (
-              <span className="animate-in fade-in slide-in-from-right-4 text-red-400 text-[10px] md:text-xs font-bold uppercase tracking-widest bg-red-500/5 px-3 py-1 rounded-full border border-red-500/10 flex items-center gap-2">
-                <AlertCircle size={12} /> Save Failed
-              </span>
-            )}
           </div>
         </div>
 

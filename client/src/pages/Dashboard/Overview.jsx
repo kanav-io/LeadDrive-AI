@@ -3,12 +3,15 @@ import {
   ArrowRight, Wallet, Zap, Target, TrendingUp,
   CheckCircle2, Clock, Download,
   MessageSquare, BarChart3, Plug, UploadCloud, Smartphone,
-  Activity
+  Activity, IndianRupee
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell
 } from 'recharts';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
 import Card from '../../components/ui/Card';
 import { apiFetch } from '../../utils/api';
 
@@ -18,6 +21,15 @@ const PLATFORM_COLORS = {
   Sms: '#3b82f6',
   Telegram: '#0ea5e9',
   Instagram: '#d946ef'
+};
+
+const loadImage = (url) => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.src = url;
+    img.onload = () => resolve(img);
+    img.onerror = (err) => reject(err);
+  });
 };
 
 const OverviewPage = ({ onNavigate }) => {
@@ -48,33 +60,153 @@ const OverviewPage = ({ onNavigate }) => {
     fetchOverview();
   }, [timeRange]);
 
-  const handleDownload = () => {
+  const getStatusCount = (status) => 
+    metrics?.statusBreakdown?.find(s => s.status?.toLowerCase() === status.toLowerCase())?.count || 0;
+
+  const handleDownload = async () => {
     if (!metrics) return;
-    const rows = [
-      ["Report Type", "Business Overview"],
-      ["Date Range", timeRange],
-      ["Generated At", new Date().toLocaleString()],
-      [],
-      ["KPI Summary"],
-      ["Total Customers", metrics.totalLeads],
-      ["Messages Sent", metrics.totalMessagesSent],
-      [],
-      ["Customer Stages"],
-      ["Status", "Count"],
-      ...metrics.statusBreakdown.map(s => [s.status, s.count]),
-      [],
-      ["Active Channels"],
-      ["Platform", "Volume"],
-      ...metrics.platformDistribution.map(p => [p.name, p.value])
-    ];
-    const csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `business_report_${timeRange}_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+
+    const doc = new jsPDF();
+    const today = new Date().toLocaleDateString('en-US', { 
+      year: 'numeric', month: 'long', day: 'numeric' 
+    });
+
+    doc.setFillColor(15, 17, 26); 
+    doc.rect(0, 0, 210, 45, 'F');
+
+    try {
+      const logo = await loadImage('/icon.png'); 
+      doc.addImage(logo, 'PNG', 14, 12, 12, 12); 
+      
+      doc.setFontSize(22);
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.text("Kwalify.AI", 30, 20); 
+    } catch (e) {
+      doc.setFontSize(22);
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.text("Kwalify.AI", 14, 20);
+    }
+
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(156, 163, 175); 
+    doc.text("Automated Enterprise Report", 14, 32);
+
+    doc.setFontSize(10);
+    doc.text(`Generated: ${today}`, 195, 20, { align: 'right' });
+    doc.setTextColor(99, 102, 241); 
+    doc.text(`Range: Last ${timeRange.replace('d', ' Days')}`, 195, 26, { align: 'right' });
+
+    let yPos = 55;
+
+    doc.setDrawColor(229, 231, 235); 
+    doc.setFillColor(249, 250, 251); 
+    doc.roundedRect(14, yPos, 182, 35, 3, 3, 'FD');
+
+    doc.setFontSize(14);
+    doc.setTextColor(17, 24, 39); 
+    doc.text("Performance Snapshot", 20, yPos + 10);
+
+    const totalLeads = metrics.totalLeads || 0;
+    const totalMsgs = metrics.totalMessagesSent || 0;
+    const qualified = getStatusCount('Qualified');
+    const estSavings = `Rs. ${(totalMsgs * 40).toLocaleString()}`; // PDF Fallback text
+
+    doc.setFontSize(9);
+    doc.setTextColor(107, 114, 128); 
+    doc.text("TOTAL CUSTOMERS", 20, yPos + 22);
+    doc.text("MESSAGES SENT", 65, yPos + 22);
+    doc.text("QUALIFIED LEADS", 110, yPos + 22);
+    doc.text("EST. SAVINGS", 155, yPos + 22);
+
+    doc.setFontSize(16);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 17, 26); 
+    doc.text(totalLeads.toString(), 20, yPos + 30);
+    doc.text(totalMsgs.toString(), 65, yPos + 30);
+    doc.text(qualified.toString(), 110, yPos + 30);
+    doc.setTextColor(16, 185, 129); 
+    doc.text(estSavings, 155, yPos + 30);
+
+    yPos += 45;
+
+    doc.setFontSize(12);
+    doc.setTextColor(17, 24, 39);
+    doc.text("Channel Activity", 14, yPos);
+    yPos += 5;
+
+    const platformRows = metrics.platformDistribution?.map(p => [
+      p.name, 
+      p.value, 
+      `${((p.value / totalLeads) * 100).toFixed(1)}%`
+    ]) || [];
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [['CHANNEL', 'VOLUME', 'SHARE']],
+      body: platformRows.length ? platformRows : [['No Data', '-', '-']],
+      theme: 'grid',
+      headStyles: { 
+        fillColor: [255, 255, 255], 
+        textColor: [107, 114, 128], 
+        fontStyle: 'bold', 
+        lineWidth: 0, 
+        borderBottomWidth: 1, 
+        borderColor: [229, 231, 235] 
+      },
+      styles: { 
+        fillColor: [255, 255, 255], 
+        textColor: [55, 65, 81], 
+        fontSize: 10, 
+        cellPadding: 6 
+      },
+      columnStyles: {
+        0: { fontStyle: 'bold' },
+        2: { halign: 'right' }
+      }
+    });
+
+    yPos = doc.lastAutoTable.finalY + 15;
+
+    doc.setFontSize(12);
+    doc.setTextColor(17, 24, 39);
+    doc.text("Recent Interaction Log", 14, yPos);
+    yPos += 5;
+
+    const activityRows = metrics.recentActivity?.slice(0, 15).map(act => [
+      new Date(act.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+      act.role === 'agent' ? 'AI Agent' : (act.leadName || 'User'),
+      act.platform,
+      act.content?.substring(0, 60) + (act.content?.length > 60 ? '...' : '')
+    ]) || [];
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [['TIME', 'ACTOR', 'PLATFORM', 'MESSAGE']],
+      body: activityRows.length ? activityRows : [['-', '-', '-', 'No recent activity']],
+      theme: 'striped',
+      headStyles: { fillColor: [99, 102, 241], textColor: 255 }, 
+      styles: { fontSize: 9, cellPadding: 4 },
+      alternateRowStyles: { fillColor: [249, 250, 251] },
+    });
+
+    const pageCount = doc.internal.getNumberOfPages();
+    for(let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      
+      doc.setDrawColor(229, 231, 235);
+      doc.line(14, 280, 196, 280);
+
+      doc.setFontSize(8);
+      doc.setTextColor(156, 163, 175);
+      doc.text(`Kwalify.AI Enterprise System`, 14, 288);
+      doc.text(`Confidential & Proprietary`, 105, 288, { align: 'center' });
+      doc.text(`Page ${i} of ${pageCount}`, 196, 288, { align: 'right' });
+    }
+
+    doc.save(`Kwalify_Report_${new Date().toISOString().split('T')[0]}.pdf`);
   };
 
   const GradientBlob = ({ className }) => (
@@ -98,7 +230,6 @@ const OverviewPage = ({ onNavigate }) => {
 
   const showZeroState = totalLeads === 0;
 
-  const getStatusCount = (status) => metrics?.statusBreakdown?.find(s => s.status?.toLowerCase() === status.toLowerCase())?.count || 0;
   const newCount = getStatusCount('New');
   const contactedCount = totalLeads - newCount;
   const qualifiedCount = getStatusCount('Qualified');
@@ -167,10 +298,10 @@ const OverviewPage = ({ onNavigate }) => {
             <div className="w-px h-4 bg-white/10 mx-1"></div>
             <button
               onClick={handleDownload}
-              className="p-1.5 text-gray-400 hover:text-white transition-colors hover:bg-white/10 rounded-md"
-              title="Download CSV Report"
+              className="p-1.5 text-gray-400 hover:text-white transition-colors hover:bg-white/10 rounded-md group relative"
+              title="Download PDF Report"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 group-hover:text-indigo-400 transition-colors" />
             </button>
           </div>
         )}
@@ -271,9 +402,16 @@ const OverviewPage = ({ onNavigate }) => {
               sub="Conversion Rate"
               iconColor="text-purple-400"
             />
+            
+            {/* FIXED: Uses SVG Icon for Rupee */}
             <KPICard
               title="Money Saved"
-              value={new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(totalMessages * 40)}
+              value={
+                <div className="flex items-center">
+                  <IndianRupee className="w-5 h-5 md:w-6 md:h-6 mr-1" />
+                  <span>{(totalMessages * 40).toLocaleString()}</span>
+                </div>
+              }
               icon={Wallet}
               trend="Est."
               trendColor="text-gray-400"

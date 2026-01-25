@@ -303,7 +303,15 @@ const DashboardLayout = ({ onLogout }) => {
         </div>
       )}
 
-      <aside className={`w-64 border-r border-white/5 bg-[#08090F] flex flex-col fixed h-full z-50 transition-transform md:translate-x-0 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      {/* MOBILE OVERLAY: This effectively closes the menu when clicking outside */}
+      {isMobileOpen && (
+        <div 
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden animate-in fade-in duration-200"
+          onClick={() => setIsMobileOpen(false)}
+        />
+      )}
+
+      <aside className={`w-64 border-r border-white/5 bg-[#08090F] flex flex-col fixed h-full z-50 transition-transform duration-300 md:translate-x-0 ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="h-24 flex items-center px-6 border-b border-white/5">
           <BrandLogo />
         </div>
