@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-// ⚠️ Ensure this URL points to a PNG/JPG that looks good on a White Background
+// ⚠️ Ensure this URL points to a PNG/JPG that looks good on a Dark Background
 const BRAND_LOGO_URL = 'https://kwalify.in/icon.png'; 
 const SENDER_EMAIL = 'Kwalify Security <security@mail.kwalify.in>';
 
@@ -29,12 +29,12 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); 
     }
 
-    /* HEADER: White Background to show Dark Logo correctly */
+    /* HEADER: Dark Background (#0F111A) to match your Dark Theme Logo */
     .header { 
-      background-color: #ffffff; 
+      background-color: #0F111A; 
       padding: 30px 20px; 
       text-align: center; 
-      border-bottom: 1px solid #f3f4f6;
+      border-bottom: 1px solid #1f2937;
     }
 
     /* Logo & Brand Name Layout */
@@ -50,7 +50,7 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
       vertical-align: middle; 
     }
     .brand-text {
-      color: #0F111A; /* Dark Text to match Dark Logo */
+      color: #ffffff; /* White Text to pop against Dark Header */
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.5px;

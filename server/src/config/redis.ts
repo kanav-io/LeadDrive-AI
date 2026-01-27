@@ -1,32 +1,31 @@
 import IORedis from 'ioredis';
 
-let connection: IORedis;
+const redisUrl = process.env.REDIS_URL;
 
-if (process.env.REDIS_URL) {
-  const isTls = process.env.REDIS_URL.startsWith('rediss://');
-
-  connection = new IORedis(process.env.REDIS_URL, {
-    maxRetriesPerRequest: null,
-    retryStrategy: (times) => Math.min(times * 50, 2000),
-    tls: isTls ? { rejectUnauthorized: false } : undefined
-  });
-} else {
-  connection = new IORedis({
-    host: process.env.REDIS_HOST || 'localhost',
-    port: Number(process.env.REDIS_PORT) || 6379,
-    maxRetriesPerRequest: null,
-    retryStrategy: (times) => Math.min(times * 50, 2000),
-  });
+if (!redisUrl) {
+  throw new Error('❌ REDIS_URL is missing from environment variables');
 }
 
-connection.on('error', (err: any) => {
-  if (err.code !== 'ECONNREFUSED') {
-    console.error('Redis Connection Error:', err.message);
+console.log('🔗 Connecting to Redis via TLS (rediss://)...');
+
+const connection = new IORedis(redisUrl, {
+  maxRetriesPerRequest: null,
+
+  family: 0, 
+
+  connectTimeout: 10000,
+
+  tls: {
+    rejectUnauthorized: false
   }
 });
 
 connection.on('connect', () => {
-  console.log('✅ Redis Connected');
+  console.log('✅ Redis Connected Successfully (TLS)!');
+});
+
+connection.on('error', (err: any) => {
+  console.error('❌ Redis Error:', err.message);
 });
 
 export default connection;
