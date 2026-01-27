@@ -2,21 +2,15 @@ import IORedis from 'ioredis';
 
 let connection: IORedis;
 
-// 1. Check if we have a Cloud URL (Render/Upstash)
 if (process.env.REDIS_URL) {
-  console.log('🔗 Connecting to Cloud Redis...');
-  connection = new IORedis(process.env.REDIS_URL, {
-    maxRetriesPerRequest: null, // Critical for BullMQ
-    retryStrategy: (times) => Math.min(times * 50, 2000),
-    // TLS is required for Upstash (rediss://)
-    tls: {
-      rejectUnauthorized: false
-    }
-  });
+  const isTls = process.env.REDIS_URL.startsWith('rediss://');
 
+  connection = new IORedis(process.env.REDIS_URL, {
+    maxRetriesPerRequest: null,
+    retryStrategy: (times) => Math.min(times * 50, 2000),
+    tls: isTls ? { rejectUnauthorized: false } : undefined
+  });
 } else {
-  // 2. Fallback to Localhost (Your Laptop)
-  console.log('🔗 Connecting to Local Redis...');
   connection = new IORedis({
     host: process.env.REDIS_HOST || 'localhost',
     port: Number(process.env.REDIS_PORT) || 6379,
@@ -25,17 +19,14 @@ if (process.env.REDIS_URL) {
   });
 }
 
-// 3. The Silencer & Logger
 connection.on('error', (err: any) => {
-  if (err.code === 'ECONNREFUSED') {
-    console.log('⚠️ Redis offline (Check docker or local server)');
-  } else {
-    console.error('Redis Connection Error:', err);
+  if (err.code !== 'ECONNREFUSED') {
+    console.error('Redis Connection Error:', err.message);
   }
 });
 
 connection.on('connect', () => {
-  console.log('✅ Redis Connected Successfully!');
+  console.log('✅ Redis Connected');
 });
 
 export default connection;

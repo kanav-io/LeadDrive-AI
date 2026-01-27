@@ -2,11 +2,11 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-// ⚠️ Ensure this URL points to a PNG/JPG that looks good on a Dark Background
+// ⚠️ Ensure this URL points to a PNG/JPG that looks good on a White Background
 const BRAND_LOGO_URL = 'https://kwalify.in/icon.png'; 
 const SENDER_EMAIL = 'Kwalify Security <security@mail.kwalify.in>';
 
-// --- HELPER: Enterprise Dark-Themed Email Template ---
+// --- HELPER: Enterprise Email Template ---
 const getEmailTemplate = (headerText: string, bodyContent: string): string => {
   return `
 <!DOCTYPE html>
@@ -29,12 +29,12 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); 
     }
 
-    /* HEADER: Matches your Website Dark Mode */
+    /* HEADER: White Background to show Dark Logo correctly */
     .header { 
-      background-color: #0F111A; /* Your App Background Color */
+      background-color: #ffffff; 
       padding: 30px 20px; 
       text-align: center; 
-      border-bottom: 1px solid #1f2937;
+      border-bottom: 1px solid #f3f4f6;
     }
 
     /* Logo & Brand Name Layout */
@@ -50,7 +50,7 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
       vertical-align: middle; 
     }
     .brand-text {
-      color: #ffffff;
+      color: #0F111A; /* Dark Text to match Dark Logo */
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.5px;
@@ -129,7 +129,6 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
 
     <div class="footer">
       <p>&copy; ${new Date().getFullYear()} Kwalify Inc. Enterprise System.</p>
-      <p>123 Innovation Dr, Tech City, India</p>
       <p style="margin-top: 10px;">This is an automated security message. Please do not reply.</p>
     </div>
   </div>
