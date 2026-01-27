@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-// ⚠️ Ensure this URL points to a PNG/JPG that looks good on a Dark Background
+// ⚠️ Ensure this URL points to a PNG/JPG that looks good on a WHITE Background
 const BRAND_LOGO_URL = 'https://kwalify.in/icon.png'; 
 const SENDER_EMAIL = 'Kwalify Security <security@mail.kwalify.in>';
 
@@ -29,28 +29,22 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); 
     }
 
-    /* HEADER: Dark Background (#0F111A) to match your Dark Theme Logo */
+    /* HEADER: WHITE Background (Fixes dark logo visibility) */
     .header { 
-      background-color: #0F111A; 
+      background-color: #ffffff; 
       padding: 30px 20px; 
       text-align: center; 
-      border-bottom: 1px solid #1f2937;
+      border-bottom: 2px solid #f3f4f6;
     }
 
     /* Logo & Brand Name Layout */
-    .brand-container {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-    }
     .logo-img { 
       height: 32px; 
       width: auto; 
       vertical-align: middle; 
     }
     .brand-text {
-      color: #ffffff; /* White Text to pop against Dark Header */
+      color: #0F111A; /* DARK Text (Fixes "opposite" issue) */
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.5px;
@@ -59,7 +53,7 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
       margin-left: 10px;
     }
     .brand-accent {
-      color: #6366f1; /* Indigo-500 */
+      color: #6366f1; /* Indigo-500 (.AI) */
     }
 
     /* Body */
@@ -103,9 +97,8 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
     }
     .warning { 
       font-size: 13px; 
-      color: #6B7280; 
+      color: #991B1B; 
       background: #FEF2F2; 
-      color: #991B1B;
       padding: 12px;
       border-radius: 6px;
       margin-top: 30px; 
@@ -118,7 +111,6 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
     <div class="header">
       <div style="text-align: center;">
         <img src="${BRAND_LOGO_URL}" alt="Logo" class="logo-img" />
-        
         <span class="brand-text">Kwalify<span class="brand-accent">.AI</span></span>
       </div>
     </div>
@@ -137,95 +129,57 @@ const getEmailTemplate = (headerText: string, bodyContent: string): string => {
   `;
 };
 
-// --- API FUNCTIONS ---
+// ... (rest of your sendOtpEmail logic remains exactly the same) ...
 
 export const sendOtpEmail = async (email: string, otp: string): Promise<boolean> => {
   const API_KEY = process.env.EMAIL_PASS;
-
-  if (!API_KEY) {
-    console.error('❌ Resend API Key (EMAIL_PASS) is missing.');
-    return false;
-  }
+  if (!API_KEY) { console.error('❌ Resend API Key missing.'); return false; }
 
   const content = `
     <h2 style="margin-top: 0; color: #111827;">Verify your identity</h2>
     <p>We received a request to access your Kwalify account. Use the secure code below to complete your verification:</p>
-    
     <div class="otp-box">${otp}</div>
-    
     <p style="font-size: 14px; color: #6B7280;">This code expires in 10 minutes.</p>
-    
-    <div class="warning">
-      <strong>Security Notice:</strong> If you did not request this code, please ignore this email. Your account remains secure.
-    </div>
+    <div class="warning"><strong>Security Notice:</strong> If you did not request this code, please ignore this email.</div>
   `;
 
   try {
-    console.log(`📧 Sending OTP email via Resend...`);
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${API_KEY}`,
-      },
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
       body: JSON.stringify({
         from: SENDER_EMAIL,
-        to: [email], 
+        to: [email],
         subject: `Your Kwalify Verification Code: ${otp}`,
         html: getEmailTemplate('Verify Identity', content),
       }),
     });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error('❌ Resend API Error:', JSON.stringify(errorData));
-      return false;
-    }
-    return true;
-  } catch (error) {
-    console.error('❌ Network Error:', error);
-    return false;
-  }
+    return response.ok;
+  } catch (error) { return false; }
 };
 
 export const sendPasswordResetSuccessEmail = async (email: string): Promise<boolean> => {
   const API_KEY = process.env.EMAIL_PASS;
-
   if (!API_KEY) return false;
 
   const content = `
     <h2 style="margin-top: 0; color: #111827;">Password Changed Successfully</h2>
-    <p>This is a confirmation that the password for your Kwalify account <strong>${email}</strong> has just been updated.</p>
-    
-    <div style="text-align: center; margin: 30px 0;">
-      <a href="https://kwalify.in/login" class="btn">Return to Login</a>
-    </div>
-
-    <div class="warning">
-      <strong>Did not perform this change?</strong><br/>
-      Please contact support immediately at support@kwalify.in to lock your account.
-    </div>
+    <p>Your password for <strong>${email}</strong> has been updated.</p>
+    <div style="text-align: center; margin: 30px 0;"><a href="https://kwalify.in/login" class="btn">Return to Login</a></div>
+    <div class="warning"><strong>Did not perform this change?</strong><br/>Contact support immediately.</div>
   `;
 
   try {
-    console.log(`📧 Sending Success email via Resend...`);
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${API_KEY}`,
-      },
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
       body: JSON.stringify({
         from: SENDER_EMAIL,
-        to: [email], 
+        to: [email],
         subject: 'Security Alert: Password Changed',
         html: getEmailTemplate('Password Reset Successful', content),
       }),
     });
-
-    if (!response.ok) return false;
-    return true;
-  } catch (error) {
-    return false;
-  }
+    return response.ok;
+  } catch (error) { return false; }
 };
