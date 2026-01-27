@@ -22,5 +22,8 @@ export const messageQueue = new Queue(QUEUE_NAME, {
 });
 
 messageQueue.on('error', (err) => {
-  console.error(`❌ BullMQ Queue Error [${QUEUE_NAME}]:`, err);
+  if (err.message.includes('ECONNRESET') || err.message.includes('ETIMEDOUT')) {
+    return;
+  }
+  console.error(`❌ BullMQ Queue Error [${QUEUE_NAME}]:`, err.message);
 });

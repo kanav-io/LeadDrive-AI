@@ -139,13 +139,19 @@ const worker = new Worker<JobData>(QUEUE_NAME, async (job: Job<JobData>) => {
     throw err;
   }
 }, {
-  connection: connection as IORedis,
+  connection: connection,
   concurrency: 5,
   limiter: { max: 10, duration: 1000 },
-  settings: {
-    stalledInterval: 300000,
-    maxStalledCount: 3,
-  } as any
+  lockDuration: 60000,
+  stalledInterval: 300000,
+  maxStalledCount: 3
+});
+
+worker.on('error', (err) => {
+  if (err.message.includes('ECONNRESET') || err.message.includes('ETIMEDOUT')) {
+    return;
+  }
+  console.error('Worker Error:', err.message);
 });
 
 export default worker;
